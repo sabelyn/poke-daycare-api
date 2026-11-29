@@ -53,17 +53,19 @@ const trainerRouterFactory = (container: Container) => {
 
     const { username } = req as AuthenticatedRequest;
     const pokemonService = container.get(pokemonServiceId);
-    const registeredPokemon = await pokemonService.getTrainersPokemon(username);
-    if (registeredPokemon.length >= 2) {
-      return next(
-        new StatusCodeError(
-          "Only up to 2 Pokemon can be registered at a time.",
-          400,
-        ),
-      );
-    }
 
     try {
+      const registeredPokemon =
+        await pokemonService.getTrainersPokemon(username);
+      if (registeredPokemon.length >= 2) {
+        return next(
+          new StatusCodeError(
+            "Only up to 2 Pokemon can be registered at a time.",
+            400,
+          ),
+        );
+      }
+
       const newPokemon = await pokemonService.registerNewPokemon(
         username,
         regData.speciesId,
@@ -90,29 +92,34 @@ const trainerRouterFactory = (container: Container) => {
     }
 
     const pokemonService = container.get(pokemonServiceId);
-    const pokemon = await pokemonService.getTrainersPokemonById(
-      username,
-      registrationId,
-    );
-    if (!pokemon) {
-      return next(
-        new StatusCodeError(
-          "Sorry, we don't have a pokemon registered under that ID for you.",
-          404,
-        ),
-      );
-    }
 
-    const currentLevel = await pokemonService.getLevelForExp(
-      pokemon.species.id,
-      pokemon.experience,
-    );
-    return res.json({
-      registrationId,
-      name: pokemon.name,
-      currentLevel,
-      levelsGained: currentLevel - pokemon.levelAtRegistration,
-    });
+    try {
+      const pokemon = await pokemonService.getTrainersPokemonById(
+        username,
+        registrationId,
+      );
+      if (!pokemon) {
+        return next(
+          new StatusCodeError(
+            "Sorry, we don't have a pokemon registered under that ID for you.",
+            404,
+          ),
+        );
+      }
+
+      const currentLevel = await pokemonService.getLevelForExp(
+        pokemon.species.id,
+        pokemon.experience,
+      );
+      return res.json({
+        registrationId,
+        name: pokemon.name,
+        currentLevel,
+        levelsGained: currentLevel - pokemon.levelAtRegistration,
+      });
+    } catch (err) {
+      return next(err);
+    }
   });
 
   router.get("/pokemon", async (req, res, next) => {

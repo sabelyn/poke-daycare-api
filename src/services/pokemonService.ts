@@ -52,7 +52,8 @@ export default class PokemonService implements IPokemonService {
     const pokemon = await this.getPokemon(pokeId);
     const exp = await this.getExperienceFromCache(pokemon.growthRate);
 
-    return exp.findIndex(e => e > currentExp) ?? 100;
+    const level = exp.findIndex(e => e > currentExp);
+    return level === -1 ? exp.length : level;
   };
 
   public getPokemon = (pokeId: string | number): Promise<Pokemon> =>
@@ -145,11 +146,7 @@ export default class PokemonService implements IPokemonService {
       moves,
       trainer,
     });
-    trainer.registeredPokemon = trainer.registeredPokemon
-      ? [...trainer.registeredPokemon, newPokemon]
-      : [newPokemon];
     await this._pokemonRepository.save(newPokemon);
-    await this._trainerRepository.save(trainer);
 
     return this.mapDaycarePokemonFromEntity(newPokemon);
   };
