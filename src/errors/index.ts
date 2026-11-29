@@ -1,4 +1,5 @@
 export { default as DaycareFullError } from "./daycareFullError";
+export * from "./errorCodes";
 export { default as PokeApiError } from "./pokeApiError";
 export { default as PokemonNotFoundError } from "./pokemonNotFoundError";
 export { default as PokemonOutOfRangeError } from "./pokemonOutOfRangeError";

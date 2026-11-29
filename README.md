@@ -54,6 +54,8 @@ pnpm start
 
 This will launch the app at (http://localhost:3000). You can change the port if you'd like by setting the `PORT` environment variable.
 
+Once it's running, you can read the API's documentation and try it out in your browser at <http://localhost:3000/api/docs>. The OpenAPI document is at <http://localhost:3000/api/openapi.json> if you'd rather import it into a REST client.
+
 See the Usage section below for a step-by-step guide on using your REST client to test the app.
 
 ### Unit tests
@@ -265,7 +267,7 @@ Every error uses the same format:
 - 400 `INVALID_GENDER` - The Pokemon can't be that gender
 - 400 `POKEMON_OUT_OF_RANGE` - The Pokemon is from Generation III or later
 - 400 `INVALID_JSON` - The request body isn't valid JSON
-- 400 or 413 `INVALID_REQUEST` - The request is malformed or too large
+- 400, 413, or 415 `INVALID_REQUEST` - The request is malformed, too large, or uses an unsupported encoding
 - 401 `UNAUTHORIZED` - The username or password is missing or incorrect
 - 404 `POKEMON_NOT_FOUND` - There's no Pokemon with that name
 - 404 `REGISTRATION_NOT_FOUND` - You don't have a Pokemon with that registration ID
@@ -284,6 +286,7 @@ Every error uses the same format:
 - inversifyJs for Dependency Injection / Inversion of Control
 - bcrypt for password hashing
 - zod for request validation
+- zod-to-openapi and Swagger UI for API documentation
 - Node-cache for basic in-memory caching
 - tsx to run the app without TypeScript compilation
 - Vitest for unit testing

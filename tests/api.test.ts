@@ -3,6 +3,7 @@ import type { Response } from "supertest";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pokemonServiceId, trainerServiceId } from "../src/contracts";
+import { PokeApiError } from "../src/errors";
 import { createTestApp } from "./helpers/testApp";
 
 const username = "test_trainer";
@@ -54,6 +55,7 @@ describe("API", () => {
   afterEach(async () => {
     vi.restoreAllMocks();
     await testApp.dataSource.destroy();
+    expect(testApp.specViolations).toEqual([]);
   });
 
   describe("GET /api/pokemon/:idOrName", () => {
@@ -284,6 +286,47 @@ describe("API", () => {
         .send({ username: "a".repeat(200_000), password });
       expectError(res, 413, "INVALID_REQUEST");
     });
+
+    it("Should return 415 for an unsupported encoding.", async () => {
+      const res = await request(testApp.app)
+        .post("/api/trainer/register")
+        .set("Content-Encoding", "nope")
+        .send({ username, password });
+      expectError(res, 415, "INVALID_REQUEST");
+    });
+
+    it.each([502, 504])(
+      "Should pass along a %d from the PokeAPI.",
+      async status => {
+        vi.spyOn(console, "error").mockImplementation(() => {});
+        await signUp();
+        const { body } = await registerPokemon();
+        const error = new AxiosError("", status === 504 ? "ECONNABORTED" : "");
+        const code = status === 504 ? "POKEAPI_TIMEOUT" : "POKEAPI_ERROR";
+        const pokemonService = testApp.container.get(pokemonServiceId);
+        for (const method of [
+          "getPokemon",
+          "registerNewPokemon",
+          "getTrainersPokemon",
+          "getTrainersPokemonById",
+          "pickUpPokemon",
+        ] as const) {
+          vi.spyOn(pokemonService, method).mockRejectedValue(
+            new PokeApiError(error),
+          );
+        }
+
+        expectError(
+          await request(testApp.app).get("/api/pokemon/1"),
+          status,
+          code,
+        );
+        expectError(await registerPokemon(), status, code);
+        expectError(await listPokemon(), status, code);
+        expectError(await getDetails(body.registrationId), status, code);
+        expectError(await pickUp(body.registrationId), status, code);
+      },
+    );
 
     it("Should return 400 for a malformed URL.", async () => {
       const res = await request(testApp.app).get("/api/pokemon/%ZZ");

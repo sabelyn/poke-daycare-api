@@ -1,8 +1,9 @@
 import { isAxiosError } from "axios";
 import type { Request, Response, NextFunction } from "express";
+import type { ErrorCode } from "../errors";
 import { StatusCodeError, UnauthorizedError } from "../errors";
 
-type ErrorInfo = { status: number; code: string; message: string };
+type ErrorInfo = { status: number; code: ErrorCode; message: string };
 
 const getErrorInfo = (error: Error): ErrorInfo => {
   if (error instanceof StatusCodeError) {

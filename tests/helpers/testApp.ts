@@ -1,4 +1,5 @@
 import "reflect-metadata";
+import express from "express";
 import createApp from "../../src/app";
 import createContainer from "../../src/container";
 import type { IPokemonApiRepository } from "../../src/contracts";
@@ -6,6 +7,7 @@ import { pokemonApiRepositoryId } from "../../src/contracts";
 import { createDataSource } from "../../src/data/dataSource";
 import { PokemonNotFoundError } from "../../src/errors";
 import Pokemon from "../../src/models/pokemon";
+import { recordSpecViolations } from "./specConformance";
 
 const blobadoo = new Pokemon(
   1,
@@ -74,10 +76,16 @@ export const createTestApp = async () => {
   const dataSource = await createDataSource(":memory:").initialize();
   const container = createContainer(dataSource);
   container.rebindSync(pokemonApiRepositoryId).toConstantValue(fakePokemonApi);
+  const specViolations: string[] = [];
+  const app = express();
+  app.use(recordSpecViolations(specViolations));
+  app.use(createApp(container));
+
   return {
-    app: createApp(container),
+    app,
     container,
     dataSource,
     pokemonApi: fakePokemonApi,
+    specViolations,
   };
 };

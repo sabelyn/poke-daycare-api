@@ -1,0 +1,19 @@
+export const errorCodes = [
+  "DAYCARE_FULL",
+  "INTERNAL_ERROR",
+  "INVALID_GENDER",
+  "INVALID_JSON",
+  "INVALID_MOVES",
+  "INVALID_REQUEST",
+  "NOT_FOUND",
+  "POKEAPI_ERROR",
+  "POKEAPI_TIMEOUT",
+  "POKEMON_NOT_FOUND",
+  "POKEMON_OUT_OF_RANGE",
+  "REGISTRATION_NOT_FOUND",
+  "UNAUTHORIZED",
+  "USERNAME_UNAVAILABLE",
+  "VALIDATION_ERROR",
+] as const;
+
+export type ErrorCode = (typeof errorCodes)[number];
