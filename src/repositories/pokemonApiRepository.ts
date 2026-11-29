@@ -1,5 +1,6 @@
 import type { AxiosError, AxiosInstance } from "axios";
 import { inject, injectable, ServiceIdentifier } from "inversify";
+import { MAX_POKEMON_ID } from "../constants";
 import { IPokemonApiRepository } from "../contracts/iPokemonApiRepository";
 import { PokemonNotFoundError, PokemonOutOfRangeError } from "../errors";
 import Pokemon from "../models/pokemon";
@@ -13,8 +14,6 @@ import type {
 
 export const axiosClientId: ServiceIdentifier<AxiosInstance> =
   Symbol.for("AxiosClientId");
-
-const MAX_POKEMON_ID = 251;
 
 @injectable()
 export default class PokemonApiRepository implements IPokemonApiRepository {
@@ -131,6 +130,6 @@ export default class PokemonApiRepository implements IPokemonApiRepository {
       );
     }
 
-    return Array.from(Object.values(moves));
+    return Object.values(moves);
   };
 }

@@ -2,5 +2,8 @@ export { default as DaycareFullError } from "./daycareFullError";
 export { default as PokemonNotFoundError } from "./pokemonNotFoundError";
 export { default as PokemonOutOfRangeError } from "./pokemonOutOfRangeError";
 export { default as RegistrationNotFoundError } from "./registrationNotFoundError";
+export { default as RouteNotFoundError } from "./routeNotFoundError";
 export { default as StatusCodeError } from "./statusCodeError";
+export { default as UnauthorizedError } from "./unauthorizedError";
 export { default as UsernameUnavailableError } from "./usernameUnavailableError";
+export { default as ValidationError } from "./validationError";

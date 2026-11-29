@@ -1,3 +1,4 @@
+import { MAX_MOVES } from "../constants";
 import type Pokemon from "./pokemon";
 
 export default class DaycarePokemon {
@@ -75,7 +76,7 @@ export default class DaycarePokemon {
       if (currentMoves.includes(newMove.name)) {
         continue;
       }
-      if (currentMoves.length === 4) {
+      if (currentMoves.length === MAX_MOVES) {
         currentMoves.shift();
       }
       currentMoves.push(newMove.name);

@@ -1,25 +1,56 @@
+import { isAxiosError } from "axios";
 import type { Request, Response, NextFunction } from "express";
+import { StatusCodeError, UnauthorizedError } from "../errors";
+
+type ErrorInfo = { status: number; code: string; message: string };
+
+const getErrorInfo = (error: Error): ErrorInfo => {
+  if (error instanceof StatusCodeError) {
+    const { status, code, message } = error;
+    return { status, code, message };
+  }
+
+  const status =
+    !isAxiosError(error) && "status" in error ? Number(error.status) : 500;
+  if (status >= 400 && status < 500) {
+    return "type" in error && error.type === "entity.parse.failed"
+      ? {
+          status,
+          code: "INVALID_JSON",
+          message: "The request body isn't valid JSON.",
+        }
+      : { status, code: "INVALID_REQUEST", message: error.message };
+  }
+
+  return {
+    status: 500,
+    code: "INTERNAL_ERROR",
+    message: "Sorry, something is broken on our end! Woopsy-doodle!",
+  };
+};
 
 const errorMiddleware = (
   error: Error,
-  req: Request,
+  _req: Request,
   res: Response,
-  _next: NextFunction,
+  next: NextFunction,
 ) => {
-  const isAxiosError = "name" in error ? error.name === "AxiosError" : false;
-
-  if (!isAxiosError && "status" in error && typeof error.status === "number") {
-    res.status(error.status);
-    return res.send(error.message);
+  if (res.headersSent) {
+    return next(error);
   }
 
-  if (res.statusCode === 200) {
+  const { status, code, message } = getErrorInfo(error);
+  if (status === 500) {
     console.error(error);
-    res.status(500);
-    return res.send("Sorry, something is broken on our end! Woopsy-doodle!");
+  }
+  if (error instanceof UnauthorizedError) {
+    res.set(
+      "WWW-Authenticate",
+      'Basic realm="Pokemon Daycare", charset="UTF-8"',
+    );
   }
 
-  return res.send(error.message);
+  res.status(status).json({ error: { code, message } });
 };
 
 export default errorMiddleware;

@@ -4,7 +4,10 @@ import { Container } from "inversify";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ITrainerService } from "../src/contracts";
 import { trainerServiceId } from "../src/contracts";
-import authMiddlewareFactory from "../src/middleware/authenticationMiddleware";
+import { UnauthorizedError } from "../src/errors";
+import authMiddlewareFactory, {
+  getUsername,
+} from "../src/middleware/authenticationMiddleware";
 
 describe("authenticationMiddleware", () => {
   const authenticateTrainer = vi.fn();
@@ -17,11 +20,11 @@ describe("authenticationMiddleware", () => {
   const basic = (credentials: string) =>
     `Basic ${Buffer.from(credentials).toString("base64")}`;
 
-  const run = async (authorization?: string) => {
+  const run = (authorization?: string) => {
     const req = { headers: { authorization } } as Request;
     const next = vi.fn();
-    await middleware(req, {} as Response, next);
-    return { req, next };
+    const result = middleware(req, {} as Response, next);
+    return { req, next, result };
   };
 
   beforeEach(() => {
@@ -38,36 +41,41 @@ describe("authenticationMiddleware", () => {
     basic("no_separator"),
     basic(":password"),
     basic("username:"),
-  ])("Should pass %p through unauthenticated.", async header => {
-    const { req, next } = await run(header);
-    expect(next).toHaveBeenCalledWith();
-    expect(req).not.toHaveProperty("username");
+  ])("Should reject the header %j.", async header => {
+    const { next, result } = run(header);
+    await expect(result).rejects.toThrow(UnauthorizedError);
+    expect(next).not.toHaveBeenCalled();
     expect(authenticateTrainer).not.toHaveBeenCalled();
   });
 
-  it("Should authenticate a trainer with valid credentials.", async () => {
-    authenticateTrainer.mockResolvedValue(true);
-    const { req, next } = await run(basic("test_trainer:Password_1"));
-    expect(authenticateTrainer).toHaveBeenCalledWith(
-      "test_trainer",
-      "Password_1",
-    );
-    expect(req).toMatchObject({ username: "test_trainer", role: "trainer" });
-    expect(next).toHaveBeenCalledWith();
-  });
+  it.each([
+    ["test_trainer:Password_1", "test_trainer", "Password_1"],
+    ["test_trainer:Pass:word:1", "test_trainer", "Pass:word:1"],
+  ])(
+    "Should authenticate a trainer with the credentials %j.",
+    async (credentials, username, password) => {
+      authenticateTrainer.mockResolvedValue(true);
+      const { req, next, result } = run(basic(credentials));
+      await result;
+      expect(authenticateTrainer).toHaveBeenCalledWith(username, password);
+      expect(getUsername(req)).toBe(username);
+      expect(next).toHaveBeenCalledExactlyOnceWith();
+    },
+  );
 
-  it("Should not authenticate a trainer with invalid credentials.", async () => {
+  it("Should reject a trainer with invalid credentials.", async () => {
     authenticateTrainer.mockResolvedValue(false);
-    const { req, next } = await run(basic("test_trainer:nope"));
-    expect(req).not.toHaveProperty("username");
-    expect(next).toHaveBeenCalledWith();
+    const { req, next, result } = run(basic("test_trainer:nope"));
+    await expect(result).rejects.toThrow(UnauthorizedError);
+    expect(() => getUsername(req)).toThrow(UnauthorizedError);
+    expect(next).not.toHaveBeenCalled();
   });
 
   it("Should forward errors to the error handler.", async () => {
     const error = new Error("Database is down");
     authenticateTrainer.mockRejectedValue(error);
-    const { next } = await run(basic("test_trainer:Password_1"));
-    expect(next).toHaveBeenCalledTimes(1);
-    expect(next).toHaveBeenCalledWith(error);
+    const { next, result } = run(basic("test_trainer:Password_1"));
+    await expect(result).rejects.toBe(error);
+    expect(next).not.toHaveBeenCalled();
   });
 });

@@ -1,33 +1,29 @@
 import { Router } from "express";
 import type { Container } from "inversify";
-import { pokemonServiceId } from "../contracts/iPokemonService";
-import { parseSpeciesId } from "./params";
+import { pokemonServiceId } from "../contracts";
+import { speciesParams, validate } from "./schemas";
 
 const pokemonRouterFactory = (container: Container) => {
   const router = Router();
+  const pokemonService = container.get(pokemonServiceId);
 
-  router.get("/:pokeId", async (req, res, next) => {
-    const pokemonService = container.get(pokemonServiceId);
+  router.get("/:idOrName", async (req, res) => {
+    const { idOrName } = validate(speciesParams, req.params);
+    const pokemon = await pokemonService.getPokemon(idOrName);
 
-    try {
-      const pokeId = parseSpeciesId(req.params.pokeId);
-      const pokemon = await pokemonService.getPokemon(pokeId);
-      return res.json({
-        Id: pokemon.id,
-        name: pokemon.name,
-        canBeFemale: pokemon.canBeFemale,
-        canBeMale: pokemon.canBeMale,
-        isGenderless: pokemon.isGenderless,
-        canBreed: pokemon.canBreed,
-        eggGroups: pokemon.eggGroups,
-        possibleMoves: pokemon.possibleMoves.map(m => ({
-          name: m.name,
-          learnedAtLevel: m.levelLearned > 0 ? m.levelLearned : null,
-        })),
-      });
-    } catch (err) {
-      return next(err);
-    }
+    res.json({
+      id: pokemon.id,
+      name: pokemon.name,
+      canBeFemale: pokemon.canBeFemale,
+      canBeMale: pokemon.canBeMale,
+      isGenderless: pokemon.isGenderless,
+      canBreed: pokemon.canBreed,
+      eggGroups: pokemon.eggGroups,
+      possibleMoves: pokemon.possibleMoves.map(m => ({
+        name: m.name,
+        learnedAtLevel: m.levelLearned > 0 ? m.levelLearned : null,
+      })),
+    });
   });
 
   return router;

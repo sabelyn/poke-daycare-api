@@ -1,7 +1,7 @@
 import type { Request, Response, NextFunction } from "express";
-import type { AuthenticatedRequest } from "../auth";
 import type { Container } from "inversify";
 import { trainerServiceId } from "../contracts";
+import { UnauthorizedError } from "../errors";
 
 const parseBasicAuth = (header: string) => {
   const [scheme, encoded] = header.split(" ");
@@ -16,30 +16,33 @@ const parseBasicAuth = (header: string) => {
   return username && password ? { username, password } : null;
 };
 
+export const getUsername = (req: Pick<Request, "username">): string => {
+  if (!req.username) {
+    throw new UnauthorizedError();
+  }
+  return req.username;
+};
+
 const authMiddlewareFactory = (container: Container) => {
   const trainerService = container.get(trainerServiceId);
 
-  return async (req: Request, res: Response, next: NextFunction) => {
+  return async (
+    req: Request,
+    _res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
     const credentials = parseBasicAuth(req.headers.authorization ?? "");
     if (!credentials) {
-      return next();
+      throw new UnauthorizedError();
     }
 
     const { username, password } = credentials;
-    try {
-      const isATrainer = await trainerService.authenticateTrainer(
-        username,
-        password,
-      );
-      if (isATrainer) {
-        (req as AuthenticatedRequest).username = username;
-        (req as AuthenticatedRequest).role = "trainer";
-      }
-    } catch (err) {
-      return next(err);
+    if (!(await trainerService.authenticateTrainer(username, password))) {
+      throw new UnauthorizedError();
     }
 
-    return next();
+    req.username = username;
+    next();
   };
 };
 

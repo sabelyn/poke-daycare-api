@@ -18,6 +18,16 @@ For the sake of my time and sanity, I made a few decisions to limit the scope of
 - An egg's species is the base form of the mother, or of the other parent when one of them is a Ditto. Base forms introduced after Generation II don't count, so Snorlax eggs hatch into Snorlax.
 - Breeding follows Crystal's rules: two Dittos can't breed, a Nidoran♀ mother's egg has an even chance of being either Nidoran, and the odds for each egg roll are the ones for Pokemon with the same original trainer (about 16% for the same species, 4% otherwise). It ignores DVs, which Crystal uses to keep related Pokemon from breeding.
 
+### Why Basic Authentication?
+
+The original prompt suggested returning a token or JWT. I went with HTTP Basic instead because this API is small and stateless, and every client already supports it:
+
+- There's no login endpoint, token expiration, refresh flow, or signing key to manage.
+- Passwords are only stored as bcrypt hashes.
+- The tradeoff is that the password travels with every request, so a real deployment would need HTTPS, and a leaked header exposes the password itself instead of a token that expires. Each authenticated request also pays for a bcrypt comparison. At a larger scale, or with third-party clients, I'd switch to short-lived tokens.
+
+Authentication is limited to one middleware, so swapping it out wouldn't affect the routes.
+
 ## Installation and Commands
 
 ### Prerequisites
@@ -83,7 +93,7 @@ To correctly register a Pokemon, you'll need to know a few details about its "sp
   "eggGroups": "string[]", // The egg grups to which this Pokemon belongs
   "possibleMoves": [{ // Information about the moves this Pokemon could know / learn
     "name": "string", // The name of the move
-    "learnedAtLevel": "number" // At which level this Pokemon learns this move, or 0 if it isn't learned by leveling up
+    "learnedAtLevel": "number" // At which level this Pokemon learns this move, or null if it isn't learned by leveling up
   }]
 }
 ```
@@ -105,7 +115,13 @@ All other interactions in this API require authentication, so you'll need to sig
 }
 ```
 
-**Response:** A flavor message indicating success.
+**Response:**
+
+```
+{
+  "message": "string" // A flavor message indicating success
+}
+```
 
 ### Step 3: Authenticate
 
@@ -115,7 +131,7 @@ For the remaining endpoints, you'll need to pass the Authorization request heade
 
 A trainer (user) can register up to 2 Pokemon in the daycare at once. Use the following endpoint to add 1 or 2 Pokemon.
 
-#### POST /api/trainer/pokemon/register
+#### POST /api/trainer/pokemon
 
 **Requires Auth:** Yes
 
@@ -125,7 +141,7 @@ A trainer (user) can register up to 2 Pokemon in the daycare at once. Use the fo
 {
   "speciesId": "number|string", // A number between 1 and 251 or a valid Pokemon name from Generations I or II
   "nickname"?: "string", // Optional - a nickname for your Pokemon, which can't be blank
-  "isFemale"?: "bool", // Whether your Pokemon is female. You'll get an error if the Pokemon can't be female.
+  "isFemale"?: "bool", // Whether your Pokemon is female. Must be true for Pokemon that can only be female, and can't be true for Pokemon that can't be. Defaults to false.
   "level": "number", // Your Pokemon's current level - a whole number between 1 and 100
   "moves": "string[]" // 1 to 4 different move names your Pokemon currently knows. These names must be in and match the list of possible moves returned by the first endpoint
 }
@@ -154,7 +170,13 @@ Pokemon in the daycare level up as a trainer takes steps. This endpoint adds exp
 
 **Request Body:** None
 
-**Response:** Just some flavor text on success.
+**Response:**
+
+```
+{
+  "message": "string" // Just a flavor message
+}
+```
 
 ### Step 6 (Optional): Check Your Pokemon
 
@@ -198,7 +220,7 @@ To get the details of a single Pokemon, you need its registrationId.
 
 To take your Pokemon out of the daycare and see its progress, call this endpoint.
 
-#### DELETE /api/trainer/pokemon/pickup/{registrationId}
+#### DELETE /api/trainer/pokemon/{registrationId}
 
 **Requires Auth:** Yes
 
@@ -225,6 +247,33 @@ To take your Pokemon out of the daycare and see its progress, call this endpoint
 }
 ```
 
+### Errors
+
+Every error uses the same format:
+
+```
+{
+  "error": {
+    "code": "string", // A code identifying the kind of error
+    "message": "string" // A description of what went wrong
+  }
+}
+```
+
+- 400 `VALIDATION_ERROR` - A parameter or part of the request body is missing or invalid
+- 400 `INVALID_MOVES` - The Pokemon can't learn one of its moves
+- 400 `INVALID_GENDER` - The Pokemon can't be that gender
+- 400 `POKEMON_OUT_OF_RANGE` - The Pokemon is from Generation III or later
+- 400 `INVALID_JSON` - The request body isn't valid JSON
+- 400 or 413 `INVALID_REQUEST` - The request is malformed or too large
+- 401 `UNAUTHORIZED` - The username or password is missing or incorrect
+- 404 `POKEMON_NOT_FOUND` - There's no Pokemon with that name
+- 404 `REGISTRATION_NOT_FOUND` - You don't have a Pokemon with that registration ID
+- 404 `NOT_FOUND` - There's no endpoint at that URL
+- 409 `USERNAME_UNAVAILABLE` - The username is already taken
+- 409 `DAYCARE_FULL` - You already have 2 Pokemon registered
+- 500 `INTERNAL_ERROR` - Something went wrong on the server
+
 ## Tech Used
 
 - Node.js / express / TypeScript
@@ -232,6 +281,7 @@ To take your Pokemon out of the daycare and see its progress, call this endpoint
 - axios for external requests (probably could've used native fetch, but the instructions specifically mentioned axios)
 - inversifyJs for Dependency Injection / Inversion of Control
 - bcrypt for password hashing
+- zod for request validation
 - Node-cache for basic in-memory caching
 - tsx to run the app without TypeScript compilation
 - Vitest for unit testing

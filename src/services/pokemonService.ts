@@ -45,15 +45,6 @@ export default class PokemonService implements IPokemonService {
     private readonly _trainerRepository: ITrainerRepository,
   ) {}
 
-  public getBaseExpForLevel = async (
-    pokeId: number,
-    level: number,
-  ): Promise<number> => {
-    const pokemon = await this.getPokemon(pokeId);
-    const exp = await this.getExperienceFromCache(pokemon.growthRate);
-    return exp[level - 1];
-  };
-
   public getLevelForExp = async (
     pokeId: number,
     currentExp: number,
@@ -67,13 +58,6 @@ export default class PokemonService implements IPokemonService {
 
   public getPokemon = (pokeId: string | number): Promise<Pokemon> =>
     this.getPokemonFromCache(pokeId);
-
-  public getPossiblePokemonMoves = async (
-    pokeId: string | number,
-  ): Promise<string[]> => {
-    const pokemon = await this.getPokemonFromCache(pokeId);
-    return pokemon.possibleMoves.map(m => m.name);
-  };
 
   public getTrainersPokemon = async (
     username: string,
@@ -116,38 +100,30 @@ export default class PokemonService implements IPokemonService {
   ): Promise<DaycarePokemon> => {
     const species = await this.getPokemonFromCache(pokeId);
 
-    // Validate level
-    if (!Number.isInteger(level) || level < 1 || level > 100) {
-      throw new StatusCodeError(
-        "Pokemon level must be a whole number between 1 and 100.",
-        400,
-      );
-    }
-
     // Validate move list
-    if (moves.length < 1 || moves.length > 4) {
-      throw new StatusCodeError("A pokemon must have from 1 to 4 moves.", 400);
-    }
-    if (new Set(moves).size !== moves.length) {
-      throw new StatusCodeError(
-        "A pokemon's moves must all be different.",
-        400,
-      );
-    }
     const validMoves = species.possibleMoves.map(m => m.name);
     const invalidMoves = moves.filter(m => !validMoves.includes(m));
     if (invalidMoves.length > 0) {
       throw new StatusCodeError(
         `${species.name} cannot learn the following move(s): ${invalidMoves.join(", ")}.`,
         400,
+        "INVALID_MOVES",
       );
     }
 
     // Validate gender
     if (isFemale && !species.canBeFemale) {
-      throw new StatusCodeError(`${species.name} cannot be female.`, 400);
+      throw new StatusCodeError(
+        `${species.name} cannot be female.`,
+        400,
+        "INVALID_GENDER",
+      );
     } else if (!isFemale && !species.canBeMale && !species.isGenderless) {
-      throw new StatusCodeError(`${species.name} can only be female.`, 400);
+      throw new StatusCodeError(
+        `${species.name} can only be female.`,
+        400,
+        "INVALID_GENDER",
+      );
     }
 
     // Good enough!
@@ -252,6 +228,15 @@ export default class PokemonService implements IPokemonService {
       baseForm = await this.getPokemon(baseForm.evolvesFromId);
     }
     return baseForm;
+  };
+
+  private getBaseExpForLevel = async (
+    pokeId: number,
+    level: number,
+  ): Promise<number> => {
+    const pokemon = await this.getPokemon(pokeId);
+    const exp = await this.getExperienceFromCache(pokemon.growthRate);
+    return exp[level - 1];
   };
 
   private generatePickupMessage = (

@@ -144,7 +144,7 @@ describe("PokemonService", () => {
 
       const rejected = results.filter(r => r.status === "rejected");
       expect(rejected).toHaveLength(3);
-      rejected.forEach(r => expect(r.reason).toMatchObject({ status: 400 }));
+      rejected.forEach(r => expect(r.reason).toMatchObject({ status: 409 }));
       await expect(service.getTrainersPokemon(username)).resolves.toHaveLength(
         2,
       );

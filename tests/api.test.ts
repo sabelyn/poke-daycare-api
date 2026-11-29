@@ -1,3 +1,5 @@
+import { AxiosError } from "axios";
+import type { Response } from "supertest";
 import request from "supertest";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { pokemonServiceId, trainerServiceId } from "../src/contracts";
@@ -6,6 +8,12 @@ import { createTestApp } from "./helpers/testApp";
 const username = "test_trainer";
 const otherUsername = "other_trainer";
 const password = "Password_1";
+
+const expectError = (res: Response, status: number, code: string) => {
+  expect(res.status).toBe(status);
+  expect(res.type).toBe("application/json");
+  expect(res.body).toEqual({ error: { code, message: expect.any(String) } });
+};
 
 describe("API", () => {
   let testApp: Awaited<ReturnType<typeof createTestApp>>;
@@ -17,7 +25,7 @@ describe("API", () => {
 
   const registerPokemon = (body: object = {}, name = username) =>
     request(testApp.app)
-      .post("/api/trainer/pokemon/register")
+      .post("/api/trainer/pokemon")
       .auth(name, password)
       .send({ speciesId: 1, level: 5, moves: ["consume"], ...body });
 
@@ -36,7 +44,7 @@ describe("API", () => {
 
   const pickUp = (registrationId: number | string) =>
     request(testApp.app)
-      .delete(`/api/trainer/pokemon/pickup/${registrationId}`)
+      .delete(`/api/trainer/pokemon/${registrationId}`)
       .auth(username, password);
 
   beforeEach(async () => {
@@ -55,7 +63,7 @@ describe("API", () => {
         const res = await request(testApp.app).get(`/api/pokemon/${idOrName}`);
         expect(res.status).toBe(200);
         expect(res.body).toEqual({
-          Id: 1,
+          id: 1,
           name: "blobadoo",
           canBeFemale: true,
           canBeMale: true,
@@ -73,8 +81,7 @@ describe("API", () => {
 
     it("Should return 404 for an unknown species.", async () => {
       const res = await request(testApp.app).get("/api/pokemon/missingno");
-      expect(res.status).toBe(404);
-      expect(res.text).toContain("could not be found");
+      expectError(res, 404, "POKEMON_NOT_FOUND");
     });
 
     it.each([
@@ -89,7 +96,7 @@ describe("API", () => {
     ])("Should return 400 for the invalid species %s.", async id => {
       const getPokemon = vi.spyOn(testApp.pokemonApi, "getPokemon");
       const res = await request(testApp.app).get(`/api/pokemon/${id}`);
-      expect(res.status).toBe(400);
+      expectError(res, 400, "VALIDATION_ERROR");
       expect(getPokemon).not.toHaveBeenCalled();
     });
 
@@ -110,7 +117,21 @@ describe("API", () => {
 
     it("Should explain which IDs are allowed.", async () => {
       const res = await request(testApp.app).get("/api/pokemon/252");
-      expect(res.text).toContain(". Only Pokemon 1 through 251 are allowed.");
+      expect(res.body.error.message).toBe(
+        "idOrName: Must be a number from 1 to 251 or a Pokemon name",
+      );
+    });
+
+    it("Should not authenticate requests that don't need it.", async () => {
+      const authenticate = vi.spyOn(
+        testApp.container.get(trainerServiceId),
+        "authenticateTrainer",
+      );
+      const res = await request(testApp.app)
+        .get("/api/pokemon/1")
+        .auth(username, "wrong_password");
+      expect(res.status).toBe(200);
+      expect(authenticate).not.toHaveBeenCalled();
     });
   });
 
@@ -118,34 +139,69 @@ describe("API", () => {
     it("Should register a trainer who can then authenticate.", async () => {
       const res = await signUp();
       expect(res.status).toBe(201);
-      expect(res.text).toContain(username);
       expect((await listPokemon()).status).toBe(200);
     });
 
     it.each([
       {},
       { username },
+      { username: 12345678, password },
       { username: "short", password },
+      { username: "a".repeat(21), password },
+      { username: "has spaces", password },
       { username, password: "short" },
+      { username, password: "a".repeat(21) },
+      { username, password: "Password#1" },
     ])("Should return 400 for credentials %j.", async credentials => {
       const res = await request(testApp.app)
         .post("/api/trainer/register")
         .send(credentials);
-      expect(res.status).toBe(400);
-      expect(res.text).not.toContain("..");
+      expectError(res, 400, "VALIDATION_ERROR");
+    });
+
+    it("Should return 400 without a body.", async () => {
+      const res = await request(testApp.app).post("/api/trainer/register");
+      expectError(res, 400, "VALIDATION_ERROR");
+    });
+
+    it("Should name every invalid field.", async () => {
+      const res = await request(testApp.app)
+        .post("/api/trainer/register")
+        .send({ username: "short", password: "short" });
+      expect(res.body.error.message).toContain("username: ");
+      expect(res.body.error.message).toContain("password: ");
+    });
+
+    it.each([
+      "Pass%word1",
+      "Pass_word1",
+      "Pass@word1",
+      "Pass$word1",
+      "Pass!word1",
+    ])("Should accept the password %j.", async symbolPassword => {
+      const res = await request(testApp.app)
+        .post("/api/trainer/register")
+        .send({ username, password: symbolPassword });
+      expect(res.status).toBe(201);
+
+      const list = await request(testApp.app)
+        .get("/api/trainer/pokemon")
+        .auth(username, symbolPassword);
+      expect(list.status).toBe(200);
     });
 
     it("Should welcome a new trainer.", async () => {
       const res = await signUp();
-      expect(res.text).toBe(
-        "Thanks for signing up with the Pokemon Daycare, test_trainer!",
-      );
+      expect(res.body).toEqual({
+        message:
+          "Thanks for signing up with the Pokemon Daycare, test_trainer!",
+      });
     });
 
     it("Should reject a username that is already taken.", async () => {
       await signUp();
       const res = await signUp();
-      expect(res.status).toBe(403);
+      expectError(res, 409, "USERNAME_UNAVAILABLE");
     });
 
     it("Should register only one trainer when requests race.", async () => {
@@ -160,7 +216,7 @@ describe("API", () => {
 
       const created = passwords.filter((_, i) => results[i].status === 201);
       expect(created).toHaveLength(1);
-      expect(results.filter(res => res.status === 403)).toHaveLength(2);
+      expect(results.filter(res => res.status === 409)).toHaveLength(2);
 
       const trainerService = testApp.container.get(trainerServiceId);
       await expect(
@@ -171,18 +227,21 @@ describe("API", () => {
 
   describe("Authentication", () => {
     const routes = [
-      ["post", "/api/trainer/pokemon/register"],
+      ["post", "/api/trainer/pokemon"],
       ["get", "/api/trainer/pokemon"],
       ["get", "/api/trainer/pokemon/1"],
       ["post", "/api/trainer/steps/10"],
-      ["delete", "/api/trainer/pokemon/pickup/1"],
+      ["delete", "/api/trainer/pokemon/1"],
     ] as const;
 
     it.each(routes)(
       "Should reject %s %s without credentials.",
       async (method, path) => {
         const res = await request(testApp.app)[method](path);
-        expect(res.status).toBe(401);
+        expectError(res, 401, "UNAUTHORIZED");
+        expect(res.headers["www-authenticate"]).toBe(
+          'Basic realm="Pokemon Daycare", charset="UTF-8"',
+        );
       },
     );
 
@@ -192,12 +251,59 @@ describe("API", () => {
         await signUp();
         const client = request(testApp.app);
         const res = await client[method](path).auth(username, "wrong_password");
-        expect(res.status).toBe(401);
+        expectError(res, 401, "UNAUTHORIZED");
       },
     );
   });
 
-  describe("POST /api/trainer/pokemon/register", () => {
+  describe("Errors", () => {
+    it.each([
+      ["get", "/"],
+      ["get", "/api/nope"],
+      ["get", "/api/pokemon"],
+      ["get", "/api/trainer/nope"],
+      ["post", "/api/trainer/pokemon/register"],
+      ["delete", "/api/trainer/pokemon/pickup/1"],
+      ["put", "/api/trainer/pokemon"],
+    ] as const)("Should return 404 for %s %s.", async (method, path) => {
+      const res = await request(testApp.app)[method](path);
+      expectError(res, 404, "NOT_FOUND");
+    });
+
+    it("Should return 400 for malformed JSON.", async () => {
+      const res = await request(testApp.app)
+        .post("/api/trainer/register")
+        .type("json")
+        .send("{bad");
+      expectError(res, 400, "INVALID_JSON");
+    });
+
+    it("Should return 413 for a body that's too large.", async () => {
+      const res = await request(testApp.app)
+        .post("/api/trainer/register")
+        .send({ username: "a".repeat(200_000), password });
+      expectError(res, 413, "INVALID_REQUEST");
+    });
+
+    it("Should return 400 for a malformed URL.", async () => {
+      const res = await request(testApp.app).get("/api/pokemon/%ZZ");
+      expectError(res, 400, "INVALID_REQUEST");
+    });
+
+    it("Should hide PokeAPI failures behind a 500.", async () => {
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      const error = new AxiosError("secret details");
+      error.status = 404;
+      vi.spyOn(testApp.pokemonApi, "getPokemon").mockRejectedValue(error);
+
+      const res = await request(testApp.app).get("/api/pokemon/1");
+      expectError(res, 500, "INTERNAL_ERROR");
+      expect(res.text).not.toContain("secret details");
+      expect(console.error).toHaveBeenCalledWith(error);
+    });
+  });
+
+  describe("POST /api/trainer/pokemon", () => {
     beforeEach(async () => {
       await signUp();
     });
@@ -216,7 +322,7 @@ describe("API", () => {
 
     it("Should return 400 for a malformed body.", async () => {
       const res = await registerPokemon({ level: "5" });
-      expect(res.status).toBe(400);
+      expectError(res, 400, "VALIDATION_ERROR");
     });
 
     it.each(["1", "Blobadoo", "mr-blob2"])(
@@ -232,7 +338,7 @@ describe("API", () => {
       async speciesId => {
         const getPokemon = vi.spyOn(testApp.pokemonApi, "getPokemon");
         const res = await registerPokemon({ speciesId });
-        expect(res.status).toBe(400);
+        expectError(res, 400, "VALIDATION_ERROR");
         expect(getPokemon).not.toHaveBeenCalled();
       },
     );
@@ -242,13 +348,38 @@ describe("API", () => {
       { level: 0 },
       { level: 101 },
       { moves: [] },
+      { moves: ["a", "b", "c", "d", "e"] },
       { moves: ["consume", "consume"] },
-      { moves: ["splash"] },
+      { moves: [1] },
+      { moves: "consume" },
       { nickname: "" },
       { nickname: "   " },
+      { nickname: null },
+      { isFemale: "yes" },
     ])("Should return 400 for %j.", async body => {
       const res = await registerPokemon(body);
-      expect(res.status).toBe(400);
+      expectError(res, 400, "VALIDATION_ERROR");
+      expect((await listPokemon()).body).toEqual([]);
+    });
+
+    it.each([
+      [{ level: 5.5 }, "level: Must be a whole number from 1 to 100"],
+      [{ level: 101 }, "level: Must be a whole number from 1 to 100"],
+      [{ moves: [] }, "moves: Must have 1 to 4 moves"],
+      [{ moves: ["consume", "consume"] }, "moves: Must all be different"],
+    ])("Should explain what's wrong with %j.", async (body, message) => {
+      const res = await registerPokemon(body);
+      expect(res.body.error.message).toBe(message);
+    });
+
+    it.each([
+      ["INVALID_MOVES", { moves: ["splash"] }],
+      ["INVALID_GENDER", { speciesId: 3, isFemale: true }],
+      ["INVALID_GENDER", { speciesId: 4 }],
+      ["INVALID_GENDER", { speciesId: 4, isFemale: false }],
+    ])("Should return 400 with %s for %j.", async (code, body) => {
+      const res = await registerPokemon(body);
+      expectError(res, 400, code);
       expect((await listPokemon()).body).toEqual([]);
     });
 
@@ -259,11 +390,11 @@ describe("API", () => {
       expect((await registerPokemon()).status).toBe(201);
     });
 
-    it("Should return 400 for a third Pokemon.", async () => {
+    it("Should return 409 for a third Pokemon.", async () => {
       await registerPokemon();
       await registerPokemon();
       const res = await registerPokemon();
-      expect(res.status).toBe(400);
+      expectError(res, 409, "DAYCARE_FULL");
       expect((await listPokemon()).body).toHaveLength(2);
     });
   });
@@ -293,7 +424,7 @@ describe("API", () => {
       ).mockRejectedValue(new Error("secret details"));
 
       const res = await listPokemon();
-      expect(res.status).toBe(500);
+      expectError(res, 500, "INTERNAL_ERROR");
       expect(res.text).not.toContain("secret details");
     });
   });
@@ -319,7 +450,7 @@ describe("API", () => {
       "Should return 400 for the registration ID %s.",
       async registrationId => {
         const res = await getDetails(registrationId);
-        expect(res.status).toBe(400);
+        expectError(res, 400, "VALIDATION_ERROR");
       },
     );
 
@@ -327,7 +458,7 @@ describe("API", () => {
       await signUp(otherUsername);
       const { body } = await registerPokemon({}, otherUsername);
       const res = await getDetails(body.registrationId);
-      expect(res.status).toBe(404);
+      expectError(res, 404, "REGISTRATION_NOT_FOUND");
     });
   });
 
@@ -338,7 +469,7 @@ describe("API", () => {
         await signUp();
         const { body } = await registerPokemon();
         const res = await addSteps(steps);
-        expect(res.status).toBe(400);
+        expectError(res, 400, "VALIDATION_ERROR");
 
         const details = await getDetails(body.registrationId);
         expect(details.body.currentLevel).toBe(5);
@@ -359,6 +490,9 @@ describe("API", () => {
 
       const res = await addSteps(30);
       expect(res.status).toBe(200);
+      expect(res.body).toEqual({
+        message: "Great job! Your Pokemon are growing!",
+      });
 
       const details = await getDetails(body.registrationId);
       expect(details.body).toMatchObject({ currentLevel: 8, levelsGained: 3 });
@@ -370,7 +504,7 @@ describe("API", () => {
     });
   });
 
-  describe("DELETE /api/trainer/pokemon/pickup/:registrationId", () => {
+  describe("DELETE /api/trainer/pokemon/:registrationId", () => {
     beforeEach(async () => {
       await signUp();
     });
@@ -398,7 +532,7 @@ describe("API", () => {
       "Should return 400 for the registration ID %s.",
       async registrationId => {
         const res = await pickUp(registrationId);
-        expect(res.status).toBe(400);
+        expectError(res, 400, "VALIDATION_ERROR");
       },
     );
 
@@ -418,7 +552,7 @@ describe("API", () => {
       const { body } = await registerPokemon({}, otherUsername);
 
       const res = await pickUp(body.registrationId);
-      expect(res.status).toBe(404);
+      expectError(res, 404, "REGISTRATION_NOT_FOUND");
       expect((await listPokemon(otherUsername)).body).toHaveLength(1);
     });
   });

@@ -9,6 +9,8 @@ import { pokemonRepositoryId, trainerRepositoryId } from "../contracts";
 import { isSqliteError } from "../data/sqliteErrors";
 import { UsernameUnavailableError } from "../errors";
 
+const BCRYPT_ROUNDS = 10;
+
 @injectable()
 export default class TrainerService implements ITrainerService {
   constructor(
@@ -32,7 +34,7 @@ export default class TrainerService implements ITrainerService {
   };
 
   public registerNewTrainer = async (username: string, password: string) => {
-    const hashedPassword = await bcrypt.hash(password, 10);
+    const hashedPassword = await bcrypt.hash(password, BCRYPT_ROUNDS);
     try {
       await this._trainerRepository.insert({
         username,

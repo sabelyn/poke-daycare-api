@@ -41,7 +41,4 @@ export default class Pokemon {
       (this.canBeMale && other.canBeFemale)
     );
   };
-
-  public movesLearnedAtLevel = (level: number): PokemonMove[] =>
-    this.possibleMoves.filter(m => m.levelLearned === level);
 }

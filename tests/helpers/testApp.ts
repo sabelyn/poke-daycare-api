@@ -33,12 +33,34 @@ const mrBlob = new Pokemon(
   [{ name: "consume", levelLearned: 1 }],
 );
 
+const maleBlob = new Pokemon(
+  3,
+  "male-blob",
+  false,
+  true,
+  true,
+  ["monster"],
+  "slow",
+  [{ name: "consume", levelLearned: 1 }],
+);
+
+const femaleBlob = new Pokemon(
+  4,
+  "female-blob",
+  true,
+  false,
+  true,
+  ["monster"],
+  "slow",
+  [{ name: "consume", levelLearned: 1 }],
+);
+
 const expPerLevel = Array.from({ length: 100 }, (_, i) => i * 10);
 
 const fakePokemonApi: IPokemonApiRepository = {
   getExperiencePerLevel: async () => expPerLevel,
   getPokemon: async pokeId => {
-    const match = [blobadoo, mrBlob].find(
+    const match = [blobadoo, mrBlob, maleBlob, femaleBlob].find(
       p => p.id === pokeId || p.name === pokeId,
     );
     if (!match) {
