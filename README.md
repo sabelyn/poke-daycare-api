@@ -273,6 +273,8 @@ Every error uses the same format:
 - 409 `USERNAME_UNAVAILABLE` - The username is already taken
 - 409 `DAYCARE_FULL` - You already have 2 Pokemon registered
 - 500 `INTERNAL_ERROR` - Something went wrong on the server
+- 502 `POKEAPI_ERROR` - The PokeAPI is down or returned something unexpected
+- 504 `POKEAPI_TIMEOUT` - The PokeAPI took more than 10 seconds to respond
 
 ## Tech Used
 

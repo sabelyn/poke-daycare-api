@@ -40,7 +40,7 @@ const errorMiddleware = (
   }
 
   const { status, code, message } = getErrorInfo(error);
-  if (status === 500) {
+  if (status >= 500) {
     console.error(error);
   }
   if (error instanceof UnauthorizedError) {

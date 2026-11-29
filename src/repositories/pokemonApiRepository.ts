@@ -1,8 +1,13 @@
-import type { AxiosError, AxiosInstance } from "axios";
+import type { AxiosInstance } from "axios";
+import { isAxiosError } from "axios";
 import { inject, injectable, ServiceIdentifier } from "inversify";
 import { MAX_POKEMON_ID } from "../constants";
 import { IPokemonApiRepository } from "../contracts/iPokemonApiRepository";
-import { PokemonNotFoundError, PokemonOutOfRangeError } from "../errors";
+import {
+  PokeApiError,
+  PokemonNotFoundError,
+  PokemonOutOfRangeError,
+} from "../errors";
 import Pokemon from "../models/pokemon";
 import PokemonMove from "../models/pokemonMove";
 import type {
@@ -28,7 +33,7 @@ export default class PokemonApiRepository implements IPokemonApiRepository {
     try {
       species = await this.getPokemonSpecies(pokeId);
     } catch (err) {
-      if ((err as AxiosError).status === 404) {
+      if (err instanceof PokeApiError && err.upstreamStatus === 404) {
         throw new PokemonNotFoundError(pokeId);
       }
       throw err;
@@ -77,25 +82,28 @@ export default class PokemonApiRepository implements IPokemonApiRepository {
   };
 
   // Raw Resource Getters
-  private getGrowthRate = async (rate: string): Promise<GrowthRate> => {
-    const res = await this._client.get(
-      `/growth-rate/${encodeURIComponent(rate)}`,
-    );
-    return res.data;
-  };
+  private getGrowthRate = (rate: string): Promise<GrowthRate> =>
+    this.getResource("growth-rate", rate);
 
-  private getPokemonSpecies = async (
+  private getPokemonSpecies = (
     pokeId: string | number,
-  ): Promise<PokemonSpecies> => {
-    const res = await this._client.get<PokemonSpecies>(
-      `pokemon-species/${encodeURIComponent(pokeId)}`,
-    );
-    return res.data;
-  };
+  ): Promise<PokemonSpecies> => this.getResource("pokemon-species", pokeId);
 
-  private getPokemonVariety = async (name: string): Promise<PokemonVariety> => {
-    const res = await this._client.get(`pokemon/${encodeURIComponent(name)}`);
-    return res.data;
+  private getPokemonVariety = (name: string): Promise<PokemonVariety> =>
+    this.getResource("pokemon", name);
+
+  private getResource = async <T>(
+    type: string,
+    id: string | number,
+  ): Promise<T> => {
+    try {
+      const res = await this._client.get<T>(
+        `${type}/${encodeURIComponent(id)}`,
+      );
+      return res.data;
+    } catch (err) {
+      throw isAxiosError(err) ? new PokeApiError(err) : err;
+    }
   };
 
   // Helpers

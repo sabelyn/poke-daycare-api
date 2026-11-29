@@ -1,17 +1,20 @@
-import axios, { AxiosError } from "axios";
+import type { AxiosInstance, AxiosResponse } from "axios";
+import { AxiosError } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { PokemonNotFoundError, PokemonOutOfRangeError } from "../src/errors";
+import {
+  PokeApiError,
+  PokemonNotFoundError,
+  PokemonOutOfRangeError,
+} from "../src/errors";
 import PokemonApiRepository from "../src/repositories/pokemonApiRepository";
 import * as fakes from "./testData/testPokemonApiData";
 
-vi.mock("axios");
-
 describe("PokemonApiRepository", () => {
-  const fakeAxios = vi.mocked(axios);
-  const repo = new PokemonApiRepository(fakeAxios);
+  const fakeAxios = { get: vi.fn() };
+  const repo = new PokemonApiRepository(fakeAxios as unknown as AxiosInstance);
 
   beforeEach(() => {
-    vi.restoreAllMocks();
+    fakeAxios.get.mockReset();
   });
 
   describe("getPokemon", () => {
@@ -112,12 +115,23 @@ describe("PokemonApiRepository", () => {
       );
     });
 
+    it("Should sort the experience for each level.", async () => {
+      fakeAxios.get.mockResolvedValue({
+        data: {
+          levels: [{ experience: 100 }, { experience: 0 }, { experience: 8 }],
+        },
+      });
+      await expect(repo.getExperiencePerLevel("slow")).resolves.toEqual([
+        0, 8, 100,
+      ]);
+      expect(fakeAxios.get).toHaveBeenCalledWith("growth-rate/slow");
+    });
+
     // Errors
     it("Should throw PokemonNotFoundError if species is not found.", async () => {
       fakeAxios.get.mockImplementation(() => {
-        const err = new AxiosError("Fake error");
-        err.status = 404;
-        throw err;
+        const response = { status: 404 } as AxiosResponse;
+        throw new AxiosError("Fake error", "", undefined, null, response);
       });
 
       return expect(() => repo.getPokemon(123)).rejects.toThrow(
@@ -126,14 +140,19 @@ describe("PokemonApiRepository", () => {
     });
     it("Should throw PokemonOutOfRangeError when returned Pokemon ID is greater than 251.", async () => {
       fakeAxios.get.mockImplementation(() =>
-        Promise.resolve({ data: { id: 413, name: "wromadam" } }),
+        Promise.resolve({ data: { id: 413, name: "wormadam" } }),
       );
 
       return expect(() => repo.getPokemon("wormadam")).rejects.toThrow(
         new PokemonOutOfRangeError(413),
       );
     });
-    it("Should throw error from Axios if a Pokemon variety is not found.", async () => {
+    it("Should pass other errors through.", async () => {
+      const error = new Error("Unrelated");
+      fakeAxios.get.mockRejectedValue(error);
+      await expect(repo.getPokemon(1)).rejects.toBe(error);
+    });
+    it("Should throw PokeApiError if a Pokemon variety is not found.", async () => {
       fakeAxios.get.mockImplementation((path: string) => {
         if (path.includes("species")) {
           return Promise.resolve({
@@ -146,11 +165,12 @@ describe("PokemonApiRepository", () => {
             },
           });
         } else {
-          throw new Error("Axios error");
+          const response = { status: 404 } as AxiosResponse;
+          throw new AxiosError("Fake error", "", undefined, null, response);
         }
       });
 
-      return expect(() => repo.getPokemon(25)).rejects.toThrow("Axios error");
+      return expect(() => repo.getPokemon(25)).rejects.toThrow(PokeApiError);
     });
   });
 });

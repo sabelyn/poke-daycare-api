@@ -2,6 +2,7 @@ import axios from "axios";
 import { Container } from "inversify";
 import Cache from "node-cache";
 import type { DataSource } from "typeorm";
+import { POKEAPI_TIMEOUT_MS } from "./constants";
 import {
   cachingServiceId,
   pokemonApiRepositoryId,
@@ -27,7 +28,14 @@ const createContainer = (dataSource: DataSource): Container => {
 
   container
     .bind(axiosClientId)
-    .toConstantValue(axios.create({ baseURL: "https://pokeapi.co/api/v2" }));
+    .toConstantValue(
+      axios.create({
+        baseURL: "https://pokeapi.co/api/v2",
+        timeout: POKEAPI_TIMEOUT_MS,
+        responseType: "json",
+        transitional: { silentJSONParsing: false },
+      }),
+    );
   container
     .bind(cacheId)
     .toConstantValue(new Cache({ checkperiod: 0, useClones: false }));

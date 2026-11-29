@@ -290,7 +290,7 @@ describe("API", () => {
       expectError(res, 400, "INVALID_REQUEST");
     });
 
-    it("Should hide PokeAPI failures behind a 500.", async () => {
+    it("Should not treat an unexpected Axios error as the client's fault.", async () => {
       vi.spyOn(console, "error").mockImplementation(() => {});
       const error = new AxiosError("secret details");
       error.status = 404;
