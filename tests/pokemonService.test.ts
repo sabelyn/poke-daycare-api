@@ -11,59 +11,34 @@ import Pokemon from "../src/models/pokemon";
 import CachingService from "../src/services/cachingService";
 import PokemonService from "../src/services/pokemonService";
 import TrainerService from "../src/services/trainerService";
+import { buildDitto, buildPokemon } from "./helpers/builders";
 
 const username = "test_trainer";
 const expPerLevel = Array.from({ length: 100 }, (_, i) => i * 10);
 
-const blobadoo = new Pokemon(
-  1,
-  "blobadoo",
-  true,
-  true,
-  true,
-  ["monster"],
-  "slow",
-  [{ name: "consume", levelLearned: 1 }],
-);
-
-const makeSpecies = (
-  id: number,
-  name: string,
-  evolvesFromId: number | null = null,
-) =>
-  new Pokemon(
-    id,
-    name,
-    true,
-    true,
-    true,
-    ["monster"],
-    "slow",
-    [{ name: "consume", levelLearned: 1 }],
-    evolvesFromId,
-  );
-
-const blobaby = makeSpecies(10, "blobaby");
-const blobteen = makeSpecies(11, "blobteen", blobaby.id);
-const blobadult = makeSpecies(12, "blobadult", blobteen.id);
-const ditto = new Pokemon(
-  Pokemon.DITTO_ID,
-  "ditto",
-  false,
-  false,
-  true,
-  ["ditto"],
-  "slow",
-  [{ name: "consume", levelLearned: 1 }],
-);
-
-const makeNidoran = (id: number, name: string, isFemale: boolean) =>
-  new Pokemon(id, name, isFemale, !isFemale, true, ["monster"], "slow", [
-    { name: "consume", levelLearned: 1 },
-  ]);
-
-const nidoranF = makeNidoran(Pokemon.NIDORAN_F_ID, "nidoran-f", true);
-const nidoranM = makeNidoran(Pokemon.NIDORAN_M_ID, "nidoran-m", false);
+const blobadoo = buildPokemon();
+const blobaby = buildPokemon({ id: 10, name: "blobaby" });
+const blobteen = buildPokemon({
+  id: 11,
+  name: "blobteen",
+  evolvesFromId: blobaby.id,
+});
+const blobadult = buildPokemon({
+  id: 12,
+  name: "blobadult",
+  evolvesFromId: blobteen.id,
+});
+const ditto = buildDitto();
+const nidoranF = buildPokemon({
+  id: Pokemon.NIDORAN_F_ID,
+  name: "nidoran-f",
+  canBeMale: false,
+});
+const nidoranM = buildPokemon({
+  id: Pokemon.NIDORAN_M_ID,
+  name: "nidoran-m",
+  canBeFemale: false,
+});
 
 const allSpecies = [
   blobadoo,

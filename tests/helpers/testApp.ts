@@ -6,56 +6,23 @@ import type { IPokemonApiRepository } from "../../src/contracts";
 import { pokemonApiRepositoryId } from "../../src/contracts";
 import { createDataSource } from "../../src/data/dataSource";
 import { PokemonNotFoundError } from "../../src/errors";
-import Pokemon from "../../src/models/pokemon";
+import { buildPokemon } from "./builders";
 import { recordSpecViolations } from "./specConformance";
 
-const blobadoo = new Pokemon(
-  1,
-  "blobadoo",
-  true,
-  true,
-  true,
-  ["monster"],
-  "slow",
-  [
+const blobadoo = buildPokemon({
+  possibleMoves: [
     { name: "consume", levelLearned: 1 },
     { name: "engulf", levelLearned: 7 },
     { name: "surf", levelLearned: 0 },
   ],
-);
-
-const mrBlob = new Pokemon(
-  2,
-  "mr-blob2",
-  true,
-  true,
-  true,
-  ["monster"],
-  "slow",
-  [{ name: "consume", levelLearned: 1 }],
-);
-
-const maleBlob = new Pokemon(
-  3,
-  "male-blob",
-  false,
-  true,
-  true,
-  ["monster"],
-  "slow",
-  [{ name: "consume", levelLearned: 1 }],
-);
-
-const femaleBlob = new Pokemon(
-  4,
-  "female-blob",
-  true,
-  false,
-  true,
-  ["monster"],
-  "slow",
-  [{ name: "consume", levelLearned: 1 }],
-);
+});
+const mrBlob = buildPokemon({ id: 2, name: "mr-blob2" });
+const maleBlob = buildPokemon({ id: 3, name: "male-blob", canBeFemale: false });
+const femaleBlob = buildPokemon({
+  id: 4,
+  name: "female-blob",
+  canBeMale: false,
+});
 
 const expPerLevel = Array.from({ length: 100 }, (_, i) => i * 10);
 

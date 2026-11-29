@@ -1,19 +1,36 @@
 import { MAX_MOVES } from "../constants";
 import type Pokemon from "./pokemon";
 
-export default class DaycarePokemon {
-  private _level: number;
+export type DaycarePokemonOptions = {
+  registrationId: number;
+  species: Pokemon;
+  experience: number;
+  levelAtRegistration: number;
+  moves: string[];
+  nickname?: string | null;
+  isFemale: boolean;
+};
 
-  constructor(
-    public readonly registrationId: number,
-    public readonly species: Pokemon,
-    public readonly experience: number,
-    public readonly levelAtRegistration: number,
-    private _moves: string[] = [],
-    public readonly nickname: string | null = null,
-    public readonly isFemale: boolean = false,
-  ) {
-    this._level = levelAtRegistration;
+export default class DaycarePokemon {
+  public readonly registrationId: number;
+  public readonly species: Pokemon;
+  public readonly experience: number;
+  public readonly levelAtRegistration: number;
+  public readonly nickname: string | null;
+  public readonly isFemale: boolean;
+
+  private _level: number;
+  private _moves: string[];
+
+  constructor(options: DaycarePokemonOptions) {
+    this.registrationId = options.registrationId;
+    this.species = options.species;
+    this.experience = options.experience;
+    this.levelAtRegistration = options.levelAtRegistration;
+    this.nickname = options.nickname ?? null;
+    this.isFemale = options.isFemale;
+    this._level = options.levelAtRegistration;
+    this._moves = options.moves;
   }
 
   get isMale() {

@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
-import DaycarePokemon from "../src/models/daycarePokemon";
-import Pokemon from "../src/models/pokemon";
+import type Pokemon from "../src/models/pokemon";
+import {
+  buildDaycarePokemon,
+  buildDitto,
+  buildPokemon,
+} from "./helpers/builders";
 
 describe("DaycarePokemon", () => {
   describe("levelUpAndLearnMoves", () => {
     it("Should change the Pokemon's level.", () => {
-      const species = new Pokemon(25, "Pikachu", true, true, true, [], "", []);
-      const pokemon = new DaycarePokemon(1, species, 100, 1, []);
+      const pokemon = buildDaycarePokemon();
 
       expect(pokemon.level).toBe(1);
 
@@ -16,18 +19,18 @@ describe("DaycarePokemon", () => {
     });
 
     it("Should teach Pokemon new moves for new levels.", () => {
-      const species = new Pokemon(25, "Pikachu", true, true, true, [], "", [
-        { name: "tailwhip", levelLearned: 3 },
-        { name: "new move 1", levelLearned: 4 },
-        { name: "new move 2", levelLearned: 5 },
-        { name: "shouldn't learn", levelLearned: 6 },
-      ]);
-
-      const pokemon = new DaycarePokemon(1, species, 0, 1, [
-        "thundershock",
-        "flash",
-        "tailwhip",
-      ]);
+      const species = buildPokemon({
+        possibleMoves: [
+          { name: "tailwhip", levelLearned: 3 },
+          { name: "new move 1", levelLearned: 4 },
+          { name: "new move 2", levelLearned: 5 },
+          { name: "shouldn't learn", levelLearned: 6 },
+        ],
+      });
+      const pokemon = buildDaycarePokemon({
+        species,
+        moves: ["thundershock", "flash", "tailwhip"],
+      });
 
       const learnedMoves = pokemon.levelUpAndLearnMoves(5);
       expect(learnedMoves).toBe(true);
@@ -41,22 +44,25 @@ describe("DaycarePokemon", () => {
   });
 
   describe("levelUpAndLearnMoves with unordered moves", () => {
-    const species = new Pokemon(4, "Charmander", true, true, true, [], "", [
-      { name: "flamethrower", levelLearned: 31 },
-      { name: "rage", levelLearned: 19 },
-      { name: "fire-spin", levelLearned: 49 },
-      { name: "smokescreen", levelLearned: 13 },
-      { name: "slash", levelLearned: 37 },
-      { name: "ember", levelLearned: 7 },
-      { name: "scary-face", levelLearned: 25 },
-      { name: "dragon-rage", levelLearned: 43 },
-    ]);
+    const species = buildPokemon({
+      name: "charmander",
+      possibleMoves: [
+        { name: "flamethrower", levelLearned: 31 },
+        { name: "rage", levelLearned: 19 },
+        { name: "fire-spin", levelLearned: 49 },
+        { name: "smokescreen", levelLearned: 13 },
+        { name: "slash", levelLearned: 37 },
+        { name: "ember", levelLearned: 7 },
+        { name: "scary-face", levelLearned: 25 },
+        { name: "dragon-rage", levelLearned: 43 },
+      ],
+    });
 
     it("Should learn moves in level order.", () => {
-      const pokemon = new DaycarePokemon(1, species, 0, 1, [
-        "scratch",
-        "growl",
-      ]);
+      const pokemon = buildDaycarePokemon({
+        species,
+        moves: ["scratch", "growl"],
+      });
       expect(pokemon.levelUpAndLearnMoves(100)).toBe(true);
       expect(pokemon.moves).toEqual([
         "flamethrower",
@@ -67,7 +73,11 @@ describe("DaycarePokemon", () => {
     });
 
     it("Should not report learning moves that were already known.", () => {
-      const pokemon = new DaycarePokemon(1, species, 0, 5, ["ember"]);
+      const pokemon = buildDaycarePokemon({
+        species,
+        levelAtRegistration: 5,
+        moves: ["ember"],
+      });
       expect(pokemon.levelUpAndLearnMoves(8)).toBe(false);
       expect(pokemon.level).toBe(8);
       expect(pokemon.moves).toEqual(["ember"]);
@@ -75,39 +85,25 @@ describe("DaycarePokemon", () => {
 
     it("Should leave the species' move list untouched.", () => {
       const before = species.possibleMoves.map(m => m.name);
-      new DaycarePokemon(1, species, 0, 1, []).levelUpAndLearnMoves(100);
+      buildDaycarePokemon({ species }).levelUpAndLearnMoves(100);
       expect(species.possibleMoves.map(m => m.name)).toEqual(before);
     });
   });
 
   describe("getEggParentSpecies", () => {
-    const makeSpecies = (id: number, name: string) =>
-      new Pokemon(id, name, true, true, true, ["monster"], "", []);
-    const ditto = new Pokemon(
-      Pokemon.DITTO_ID,
-      "ditto",
-      false,
-      false,
-      true,
-      ["ditto"],
-      "",
-      [],
-    );
-    const genderless = new Pokemon(
-      81,
-      "magnemite",
-      false,
-      false,
-      true,
-      ["mineral"],
-      "",
-      [],
-    );
-    const mother = makeSpecies(1, "mother");
-    const father = makeSpecies(2, "father");
+    const ditto = buildDitto();
+    const genderless = buildPokemon({
+      id: 81,
+      name: "magnemite",
+      canBeFemale: false,
+      canBeMale: false,
+      eggGroups: ["mineral"],
+    });
+    const mother = buildPokemon({ id: 1, name: "mother" });
+    const father = buildPokemon({ id: 2, name: "father" });
 
     const make = (species: Pokemon, isFemale = false) =>
-      new DaycarePokemon(1, species, 0, 1, [], null, isFemale);
+      buildDaycarePokemon({ species, isFemale });
 
     it.each([
       ["female and male", make(mother, true), make(father), "mother"],
@@ -137,30 +133,15 @@ describe("DaycarePokemon", () => {
     it.each([
       ["Ouch", "Ouch"],
       [null, "Pikachu"],
+      [undefined, "Pikachu"],
     ])(
       "Should return nickname when set and species name when not.",
       (nickname, expectedName) => {
-        const species = new Pokemon(
-          25,
-          "Pikachu",
-          true,
-          true,
-          true,
-          [],
-          "",
-          [],
-        );
-        const pokemon = new DaycarePokemon(
-          1,
-          species,
-          100,
-          1,
-          [],
-          nickname,
-          true,
-        );
+        const species = buildPokemon({ name: "Pikachu" });
+        const pokemon = buildDaycarePokemon({ species, nickname });
 
         expect(pokemon.name).toBe(expectedName);
+        expect(pokemon.nickname).toBe(nickname ?? null);
       },
     );
   });
@@ -173,25 +154,11 @@ describe("DaycarePokemon", () => {
     ])(
       "Should return true only when Pokemon is not female or genderless.",
       (isFemale, isGenderless, shouldBeMale) => {
-        const species = new Pokemon(
-          0,
-          "Blbadoo",
-          !isGenderless,
-          !isGenderless,
-          !isGenderless,
-          [],
-          "",
-          [],
-        );
-        const pokemon = new DaycarePokemon(
-          1,
-          species,
-          100,
-          1,
-          [],
-          null,
-          isFemale,
-        );
+        const species = buildPokemon({
+          canBeFemale: !isGenderless,
+          canBeMale: !isGenderless,
+        });
+        const pokemon = buildDaycarePokemon({ species, isFemale });
 
         expect(pokemon.isMale).toBe(shouldBeMale);
       },
@@ -199,66 +166,18 @@ describe("DaycarePokemon", () => {
   });
 
   describe("canBreedWith", () => {
-    const femaleOnlySpecies = new Pokemon(
-      1,
-      "",
-      true,
-      false,
-      true,
-      ["monster"],
-      "",
-      [],
-    );
-    const maleOnlySpecies = new Pokemon(
-      1,
-      "",
-      false,
-      true,
-      true,
-      ["monster"],
-      "",
-      [],
-    );
-    const incompatibleSpecies = new Pokemon(
-      4,
-      "",
-      true,
-      true,
-      true,
-      ["fairy"],
-      "",
-      [],
-    );
-    const dittoSpecies = new Pokemon(
-      Pokemon.DITTO_ID,
-      "Ditto",
-      false,
-      false,
-      true,
-      ["ditto"],
-      "",
-      [],
-    );
-    const genderlessSpecies = new Pokemon(
-      2,
-      "",
-      false,
-      false,
-      true,
-      ["monster"],
-      "",
-      [],
-    );
-    const noBreedingSpecies = new Pokemon(
-      10,
-      "",
-      true,
-      true,
-      false,
-      ["no-eggs"],
-      "",
-      [],
-    );
+    const femaleOnlySpecies = buildPokemon({ canBeMale: false });
+    const maleOnlySpecies = buildPokemon({ canBeFemale: false });
+    const incompatibleSpecies = buildPokemon({ eggGroups: ["fairy"] });
+    const dittoSpecies = buildDitto();
+    const genderlessSpecies = buildPokemon({
+      canBeFemale: false,
+      canBeMale: false,
+    });
+    const noBreedingSpecies = buildPokemon({
+      canBreed: false,
+      eggGroups: ["no-eggs"],
+    });
 
     it.each([
       [femaleOnlySpecies, maleOnlySpecies],
@@ -268,24 +187,19 @@ describe("DaycarePokemon", () => {
     ])(
       "Should return true for Pokemon that can breed.",
       (species1, species2) => {
-        const pokemon1 = new DaycarePokemon(
-          1,
-          species1,
-          100,
-          1,
-          [],
-          "",
-          species1.canBeFemale ? true : false,
-        );
-        const pokemon2 = new DaycarePokemon(2, species2, 100, 1, [], "", false);
+        const pokemon1 = buildDaycarePokemon({
+          species: species1,
+          isFemale: species1.canBeFemale,
+        });
+        const pokemon2 = buildDaycarePokemon({ species: species2 });
 
         expect(pokemon1.canBreedWith(pokemon2)).toBe(true);
       },
     );
 
     it("Should return false for two Dittos.", () => {
-      const ditto1 = new DaycarePokemon(1, dittoSpecies, 100, 1);
-      const ditto2 = new DaycarePokemon(2, dittoSpecies, 100, 1);
+      const ditto1 = buildDaycarePokemon({ species: dittoSpecies });
+      const ditto2 = buildDaycarePokemon({ species: dittoSpecies });
       expect(ditto1.canBreedWith(ditto2)).toBe(false);
     });
 
@@ -300,16 +214,11 @@ describe("DaycarePokemon", () => {
     ])(
       "Should return false for incompatible Pokemon.",
       (species1, species2) => {
-        const pokemon1 = new DaycarePokemon(
-          1,
-          species1,
-          100,
-          1,
-          [],
-          "",
-          species1.canBeFemale ? true : false,
-        );
-        const pokemon2 = new DaycarePokemon(2, species2, 100, 1, [], "", false);
+        const pokemon1 = buildDaycarePokemon({
+          species: species1,
+          isFemale: species1.canBeFemale,
+        });
+        const pokemon2 = buildDaycarePokemon({ species: species2 });
 
         expect(pokemon1.canBreedWith(pokemon2)).toBe(false);
       },

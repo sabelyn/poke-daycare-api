@@ -61,17 +61,17 @@ export default class PokemonApiRepository implements IPokemonApiRepository {
       eggGroups.length === 0
     );
 
-    return new Pokemon(
-      species.id,
-      species.name,
-      species.gender_rate > 0,
-      species.gender_rate > -1 && species.gender_rate < 8,
+    return new Pokemon({
+      id: species.id,
+      name: species.name,
+      canBeFemale: species.gender_rate > 0,
+      canBeMale: species.gender_rate > -1 && species.gender_rate < 8,
       canBreed,
       eggGroups,
-      species.growth_rate.name,
-      moves,
-      this.getPreEvolutionId(species),
-    );
+      growthRate: species.growth_rate.name,
+      possibleMoves: moves,
+      evolvesFromId: this.getPreEvolutionId(species),
+    });
   };
 
   public getExperiencePerLevel = async (rate: string): Promise<number[]> => {

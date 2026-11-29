@@ -283,14 +283,14 @@ export default class PokemonService implements IPokemonService {
     entity: PokemonEntity,
   ): Promise<DaycarePokemon> => {
     const species = await this.getPokemonFromCache(entity.pokemonId);
-    return new DaycarePokemon(
-      entity.registrationId,
+    return new DaycarePokemon({
+      registrationId: entity.registrationId,
       species,
-      entity.exp,
-      entity.levelAtRegistration,
-      entity.moves,
-      entity.nickname,
-      entity.isFemale,
-    );
+      experience: entity.exp,
+      levelAtRegistration: entity.levelAtRegistration,
+      moves: entity.moves,
+      nickname: entity.nickname,
+      isFemale: entity.isFemale,
+    });
   };
 }
