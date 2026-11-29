@@ -134,3 +134,7 @@ Husky and lint-staged lint and format changes before each commit, and GitHub Act
 - bcrypt for password hashing
 - Vitest and supertest for testing
 - ESLint, Prettier, Husky, lint-staged, and GitHub Actions
+
+## License
+
+This project is available under the [MIT License](LICENSE).

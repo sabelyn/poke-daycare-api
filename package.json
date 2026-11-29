@@ -2,6 +2,8 @@
   "name": "poke-daycare",
   "version": "0.0.1",
   "description": "A Node API to support a Pokemon Daycare app.",
+  "private": true,
+  "license": "MIT",
   "type": "module",
   "devDependencies": {
     "@apidevtools/swagger-parser": "^13.1.0",
