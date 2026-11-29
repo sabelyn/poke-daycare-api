@@ -5,7 +5,7 @@ import InitialSchema1755216000000 from "./migrations/1755216000000-initialSchema
 
 export const createDataSource = (database: string) =>
   new DataSource({
-    type: "sqlite",
+    type: "better-sqlite3",
     database,
     synchronize: false,
     logging: false,

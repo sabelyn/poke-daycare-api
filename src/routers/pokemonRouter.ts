@@ -6,7 +6,7 @@ import PokemonOutOfRangeError from "../errors/pokemonOutOfRangeError";
 const pokemonRouterFactory = (container: Container) => {
   const router = Router();
 
-  router.get("/:pokeId(\\d{1,3}|[a-zA-Z]+)", async (req, res, next) => {
+  router.get(/^\/(?<pokeId>\d{1,3}|[a-zA-Z]+)\/?$/, async (req, res, next) => {
     const pokeId = req.params["pokeId"];
     const validatedOrError = validatePokemonId(pokeId);
     if (validatedOrError instanceof Error) {

@@ -21,8 +21,8 @@ For the sake of my time and sanity, I made a few decisions to limit the scope of
 
 ### Prerequisites
 
-- Node.js - Preferrably 22.x or later
-- NPM
+- Node.js - 22.22.1 or later in the 22.x line, or 24.11 and up
+- pnpm - `npm i -g pnpm` or see the [pnpm installation docs](https://pnpm.io/installation)
 - A REST API client like Postman, Insomnia, or Yaak
 
 ### Install Dependencies
@@ -30,13 +30,7 @@ For the sake of my time and sanity, I made a few decisions to limit the scope of
 After cloning the repo, go to the folder in your command line and run:
 
 ```
-npm i
-```
-
-Or
-
-```
-yarn
+pnpm install
 ```
 
 ### Run the App
@@ -44,13 +38,7 @@ yarn
 To start the server on your local environment, run:
 
 ```
-npm start
-```
-
-Or
-
-```
-yarn start
+pnpm start
 ```
 
 This will launch the app at (http://localhost:3000). You can change the port if you'd like by setting the `PORT` environment variable.
@@ -62,13 +50,7 @@ See the Usage section below for a step-by-step guide on using your REST client t
 To run the unit tests:
 
 ```
-npm test
-```
-
-Or
-
-```
-yarn test
+pnpm test
 ```
 
 ## Usage
@@ -250,7 +232,7 @@ To take your Pokemon out of the daycare and see its progress, call this endpoint
 - tsx to run the app without TypeScript compilation
 - Jest for unit testing
 - eslint / prettier for linting and code formatting
-- Husky / lint-stage to lint / format on a pre-commit hook
+- Husky / lint-staged to lint / format on a pre-commit hook
 
 ## Original Prompt
 

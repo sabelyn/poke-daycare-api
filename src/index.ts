@@ -1,6 +1,5 @@
 import "reflect-metadata";
 import { AppDataSource } from "./data/dataSource";
-import bodyParser from "body-parser";
 import express from "express";
 import container, { bindDbRepositories } from "./container";
 import authMiddleware from "./middleware/authenticationMiddleware";
@@ -14,7 +13,7 @@ AppDataSource.initialize()
 
     // create express app
     const app = express();
-    app.use(bodyParser.json());
+    app.use(express.json());
     app.use(authMiddleware(container));
 
     // Add routes
@@ -26,6 +25,11 @@ AppDataSource.initialize()
 
     // start express server
     const port = process.env.PORT ?? 3000;
-    app.listen(port, () => console.log("Now listening on port 3000"));
+    app.listen(port, error => {
+      if (error) {
+        throw error;
+      }
+      console.log(`Now listening on port ${port}`);
+    });
   })
   .catch(console.error);

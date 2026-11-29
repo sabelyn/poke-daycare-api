@@ -135,7 +135,7 @@ const trainerRouterFactory = (container: Container) => {
     }
   });
 
-  router.post("/steps/:count(\\d+)", async (req, res, next) => {
+  router.post(/^\/steps\/(?<count>\d+)\/?$/, async (req, res, next) => {
     const { username } = req as AuthenticatedRequest;
     const steps = parseInt(req.params.count);
     if (isNaN(steps)) {
@@ -154,7 +154,7 @@ const trainerRouterFactory = (container: Container) => {
   });
 
   router.delete(
-    "/pokemon/pickup/:registrationId(\\d+)",
+    /^\/pokemon\/pickup\/(?<registrationId>\d+)\/?$/,
     async (req, res, next) => {
       const { username } = req as AuthenticatedRequest;
       const registrationId = parseInt(req.params.registrationId);
