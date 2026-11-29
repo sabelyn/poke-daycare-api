@@ -2,6 +2,8 @@ import type PokemonMove from "./pokemonMove";
 
 export default class Pokemon {
   static readonly DITTO_ID = 132;
+  static readonly NIDORAN_F_ID = 29;
+  static readonly NIDORAN_M_ID = 32;
 
   constructor(
     public readonly id: number,
@@ -27,7 +29,7 @@ export default class Pokemon {
     if (!this.canBreed || !other.canBreed) {
       return false;
     } else if (this.isDitto || other.isDitto) {
-      return true;
+      return this.isDitto !== other.isDitto;
     } else if (this.isGenderless || other.isGenderless) {
       return false;
     } else if (!this.eggGroups.some(g => other.eggGroups.includes(g))) {

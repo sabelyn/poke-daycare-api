@@ -114,7 +114,6 @@ describe("DaycarePokemon", () => {
       ["Ditto and female", make(ditto), make(mother, true), "mother"],
       ["Ditto and male", make(ditto), make(father), "father"],
       ["Ditto and genderless", make(ditto), make(genderless), "magnemite"],
-      ["Ditto and Ditto", make(ditto), make(ditto), "ditto"],
     ])(
       "Should pick the right parent for %s in either order.",
       (_, pokemon1, pokemon2, expected) => {
@@ -122,6 +121,10 @@ describe("DaycarePokemon", () => {
         expect(pokemon2.getEggParentSpecies(pokemon1)?.name).toBe(expected);
       },
     );
+
+    it("Should return null for two Dittos.", () => {
+      expect(make(ditto).getEggParentSpecies(make(ditto))).toBeNull();
+    });
 
     it("Should return null for Pokemon that can't breed.", () => {
       const pokemon1 = make(father);
@@ -280,10 +283,10 @@ describe("DaycarePokemon", () => {
       },
     );
 
-    it("Should return true for two Dittos.", () => {
+    it("Should return false for two Dittos.", () => {
       const ditto1 = new DaycarePokemon(1, dittoSpecies, 100, 1);
       const ditto2 = new DaycarePokemon(2, dittoSpecies, 100, 1);
-      expect(ditto1.canBreedWith(ditto2)).toBe(true);
+      expect(ditto1.canBreedWith(ditto2)).toBe(false);
     });
 
     it.each([

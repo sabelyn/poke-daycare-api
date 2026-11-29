@@ -57,7 +57,23 @@ const ditto = new Pokemon(
   [{ name: "consume", levelLearned: 1 }],
 );
 
-const allSpecies = [blobadoo, blobaby, blobteen, blobadult, ditto];
+const makeNidoran = (id: number, name: string, isFemale: boolean) =>
+  new Pokemon(id, name, isFemale, !isFemale, true, ["monster"], "slow", [
+    { name: "consume", levelLearned: 1 },
+  ]);
+
+const nidoranF = makeNidoran(Pokemon.NIDORAN_F_ID, "nidoran-f", true);
+const nidoranM = makeNidoran(Pokemon.NIDORAN_M_ID, "nidoran-m", false);
+
+const allSpecies = [
+  blobadoo,
+  blobaby,
+  blobteen,
+  blobadult,
+  ditto,
+  nidoranF,
+  nidoranM,
+];
 
 const fakeApi: IPokemonApiRepository = {
   getExperiencePerLevel: () => Promise.resolve(expPerLevel),
@@ -223,10 +239,10 @@ describe("PokemonService", () => {
     );
 
     it.each([
-      [0.499, true],
-      [0.5, false],
+      [39 / 256, true],
+      [40 / 256, false],
     ])(
-      "Should give two of the same species even egg odds (roll %s).",
+      "Should use the odds for two of the same species (roll %s).",
       async (roll, hasEgg) => {
         vi.spyOn(Math, "random").mockReturnValue(roll);
         const { registrationId } = await register(true);
@@ -252,7 +268,6 @@ describe("PokemonService", () => {
         );
 
       it.each([
-        ["Ditto and Ditto", ditto, false, ditto, false, "ditto"],
         ["Ditto and a base form", ditto, false, blobaby, false, "blobaby"],
         ["Ditto and an evolution", ditto, false, blobadult, false, "blobaby"],
         ["different species", blobadoo, true, blobadult, false, "blobadoo"],
@@ -282,21 +297,75 @@ describe("PokemonService", () => {
       );
 
       it.each([
-        ["two Dittos", 0.499, ditto, ditto, true],
-        ["two Dittos", 0.5, ditto, ditto, false],
-        ["different species", 0.199, ditto, blobadoo, true],
-        ["different species", 0.2, ditto, blobadoo, false],
+        ["a Ditto pairing", 9 / 256, ditto, blobadoo, true],
+        ["a Ditto pairing", 10 / 256, ditto, blobadoo, false],
+        ["different species", 9 / 256, nidoranF, blobadoo, true],
+        ["different species", 10 / 256, nidoranF, blobadoo, false],
       ])(
         "Should use the odds for %s (roll %s).",
         async (_, roll, species1, species2, hasEgg) => {
           vi.spyOn(Math, "random").mockReturnValue(roll);
-          const { registrationId } = await registerSpecies(species1);
+          const { registrationId } = await registerSpecies(
+            species1,
+            species1.canBeFemale,
+          );
           await registerSpecies(species2);
 
           const { egg } = await service.pickUpPokemon(username, registrationId);
           expect(egg !== null).toBe(hasEgg);
         },
       );
+
+      it.each([
+        ["Ditto", ditto, 0, "nidoran-f"],
+        ["Ditto", ditto, 127 / 256, "nidoran-f"],
+        ["Ditto", ditto, 128 / 256, "nidoran-m"],
+        ["Ditto", ditto, 255 / 256, "nidoran-m"],
+        ["Nidoran M", nidoranM, 127 / 256, "nidoran-f"],
+        ["Nidoran M", nidoranM, 128 / 256, "nidoran-m"],
+        ["a different father", blobadoo, 127 / 256, "nidoran-f"],
+        ["a different father", blobadoo, 128 / 256, "nidoran-m"],
+      ])(
+        "Should produce either Nidoran from Nidoran F and %s.",
+        async (_, partner, speciesRoll, expected) => {
+          vi.spyOn(Math, "random")
+            .mockReturnValueOnce(0)
+            .mockReturnValueOnce(speciesRoll);
+          const { registrationId } = await registerSpecies(nidoranF, true);
+          await registerSpecies(partner);
+
+          const { egg } = await service.pickUpPokemon(username, registrationId);
+          expect(egg?.name).toBe(expected);
+        },
+      );
+
+      it.each([
+        ["Ditto", ditto, false, 0, "nidoran-m"],
+        ["Ditto", ditto, false, 0.9, "nidoran-m"],
+        ["a different mother", blobadoo, true, 0, "blobadoo"],
+        ["a different mother", blobadoo, true, 0.9, "blobadoo"],
+      ])(
+        "Should not vary the egg from Nidoran M and %s.",
+        async (_, partner, isFemale, speciesRoll, expected) => {
+          vi.spyOn(Math, "random")
+            .mockReturnValueOnce(0)
+            .mockReturnValue(speciesRoll);
+          const { registrationId } = await registerSpecies(nidoranM);
+          await registerSpecies(partner, isFemale);
+
+          const { egg } = await service.pickUpPokemon(username, registrationId);
+          expect(egg?.name).toBe(expected);
+        },
+      );
+
+      it("Should not produce an egg from two Dittos.", async () => {
+        vi.spyOn(Math, "random").mockReturnValue(0);
+        const { registrationId } = await registerSpecies(ditto);
+        await registerSpecies(ditto);
+
+        const { egg } = await service.pickUpPokemon(username, registrationId);
+        expect(egg).toBeNull();
+      });
 
       it("Should not produce an egg from a single Pokemon.", async () => {
         vi.spyOn(Math, "random").mockReturnValue(0);

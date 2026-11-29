@@ -21,7 +21,10 @@ import {
   StatusCodeError,
 } from "../errors";
 import DaycarePokemon from "../models/daycarePokemon";
-import type Pokemon from "../models/pokemon";
+import Pokemon from "../models/pokemon";
+
+const SAME_SPECIES_EGG_CHANCE = 40 / 256;
+const DIFFERENT_SPECIES_EGG_CHANCE = 10 / 256;
 
 const pokemonKeysFunc = (pokemon: Pokemon) => [
   `pokemon_${pokemon.id}`,
@@ -213,11 +216,20 @@ export default class PokemonService implements IPokemonService {
       return null;
     }
 
-    const eggChance = pokemon.species.id === otherPokemon.species.id ? 50 : 20;
+    const eggChance =
+      pokemon.species.id === otherPokemon.species.id
+        ? SAME_SPECIES_EGG_CHANCE
+        : DIFFERENT_SPECIES_EGG_CHANCE;
 
     // Normally this would be calculated every 256 steps, but Ima make it simpler for now
-    const random = Math.random() * 100;
-    return random < eggChance ? this.getBaseForm(parentSpecies) : null;
+    return Math.random() < eggChance ? this.getEggSpecies(parentSpecies) : null;
+  };
+
+  private getEggSpecies = async (parentSpecies: Pokemon): Promise<Pokemon> => {
+    const baseForm = await this.getBaseForm(parentSpecies);
+    const isNidoranM =
+      baseForm.id === Pokemon.NIDORAN_F_ID && Math.random() >= 0.5;
+    return isNidoranM ? this.getPokemon(Pokemon.NIDORAN_M_ID) : baseForm;
   };
 
   private getBaseForm = async (species: Pokemon): Promise<Pokemon> => {
