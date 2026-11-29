@@ -1,5 +1,6 @@
 import "reflect-metadata";
 import createApp from "./app";
+import { PORT } from "./config";
 import createContainer from "./container";
 import { AppDataSource } from "./data/dataSource";
 
@@ -7,12 +8,11 @@ AppDataSource.initialize()
   .then(dataSource => {
     const app = createApp(createContainer(dataSource));
 
-    const port = process.env.PORT || 3000;
-    app.listen(port, error => {
+    app.listen(PORT, error => {
       if (error) {
         throw error;
       }
-      console.log(`Now listening on port ${port}`);
+      console.log(`Now listening on port ${PORT}`);
     });
   })
   .catch(err => {

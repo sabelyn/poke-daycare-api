@@ -1,5 +1,5 @@
 import { spawn } from "node:child_process";
-import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import type { AddressInfo, Server } from "node:net";
 import { createServer } from "node:net";
@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 const root = path.resolve(import.meta.dirname, "..");
 const tsx = createRequire(import.meta.url).resolve("tsx/cli");
 
-const start = (cwd: string, port: number, databasePath = "") =>
+const start = (cwd: string, port: number, databasePath?: string) =>
   new Promise<number | null>((resolve, reject) => {
     const child = spawn(
       process.execPath,
@@ -71,11 +71,28 @@ describe("Startup", () => {
     it.each([
       ["", "database.sqlite"],
       ["custom.sqlite", "custom.sqlite"],
+      [undefined, "database.sqlite"],
     ])(
       "Should have opened the right database (DATABASE_PATH=%s).",
       async (databasePath, expected) => {
         await start(cwd, port, databasePath);
         await expect(readdir(cwd)).resolves.toEqual([expected]);
+      },
+      20000,
+    );
+
+    it.each([
+      [undefined, "from-file.sqlite"],
+      ["from-shell.sqlite", "from-shell.sqlite"],
+    ])(
+      "Should read .env without overriding the environment (DATABASE_PATH=%s).",
+      async (databasePath, expected) => {
+        await writeFile(
+          path.join(cwd, ".env"),
+          "DATABASE_PATH=from-file.sqlite",
+        );
+        await start(cwd, port, databasePath);
+        await expect(readdir(cwd)).resolves.toEqual([".env", expected]);
       },
       20000,
     );

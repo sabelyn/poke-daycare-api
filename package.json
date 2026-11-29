@@ -41,12 +41,12 @@
   "scripts": {
     "lint": "eslint src tests",
     "typecheck": "tsc --noEmit",
-    "start": "tsx --env-file-if-exists=.env src/index.ts",
-    "dev": "tsx watch --env-file-if-exists=.env src/index.ts",
+    "start": "tsx src/index.ts",
+    "dev": "tsx watch src/index.ts",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
-    "typeorm": "tsx --env-file-if-exists=.env ./node_modules/typeorm/cli.js",
+    "typeorm": "tsx ./node_modules/typeorm/cli.js",
     "prepare": "husky"
   },
   "lint-staged": {

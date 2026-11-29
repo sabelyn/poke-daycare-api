@@ -1,4 +1,5 @@
 import { DataSource } from "typeorm";
+import { DATABASE_PATH } from "../config";
 import PokemonEntity from "./entities/pokemonEntity";
 import TrainerEntity from "./entities/trainerEntity";
 import InitialSchema1755216000000 from "./migrations/1755216000000-initialSchema";
@@ -16,6 +17,4 @@ export const createDataSource = (database: string) =>
     subscribers: [],
   });
 
-export const AppDataSource = createDataSource(
-  process.env.DATABASE_PATH || "database.sqlite",
-);
+export const AppDataSource = createDataSource(DATABASE_PATH);
