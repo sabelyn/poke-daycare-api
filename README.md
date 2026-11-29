@@ -87,8 +87,6 @@ The original prompt suggested returning a token or JWT. I went with HTTP Basic i
 - Passwords are only stored as bcrypt hashes.
 - The tradeoff is that the password travels with every request, so a real deployment would need HTTPS, and a leaked header exposes the password itself instead of a token that expires. Each authenticated request also pays for a bcrypt comparison. At a larger scale, or with third-party clients, I'd switch to short-lived tokens.
 
-Authentication is limited to one middleware, so swapping it out wouldn't affect the routes.
-
 ### Data Integrity
 
 SQLite keeps setup down to a single command. Every request shares one connection to it, so wrapping a check and an insert in a transaction doesn't work when requests overlap. Rules that have to hold are left to single statements and the database instead:
