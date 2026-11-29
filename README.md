@@ -30,7 +30,7 @@ pnpm install
 pnpm start
 ```
 
-The API runs at <http://localhost:3000>. To use another port, set the `PORT` environment variable. Data is saved to `database.sqlite` in the project folder, so delete that file whenever you want to start over.
+The API runs at <http://localhost:3000>. Data is saved to `database.sqlite` in the project folder, so delete that file whenever you want to start over. To change the port or where the data is saved, copy `.env.example` to `.env` and edit it.
 
 ## API Documentation
 

@@ -16,4 +16,6 @@ export const createDataSource = (database: string) =>
     subscribers: [],
   });
 
-export const AppDataSource = createDataSource("database.sqlite");
+export const AppDataSource = createDataSource(
+  process.env.DATABASE_PATH || "database.sqlite",
+);
