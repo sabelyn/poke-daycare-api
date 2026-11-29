@@ -1,6 +1,7 @@
 import "reflect-metadata";
 import Cache from "node-cache";
 import type { DataSource } from "typeorm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { IPokemonApiRepository } from "../src/contracts";
 import { createDataSource } from "../src/data/dataSource";
 import PokemonEntity from "../src/data/entities/pokemonEntity";
@@ -58,7 +59,7 @@ describe("PokemonService", () => {
   });
 
   afterEach(async () => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
     await dataSource.destroy();
   });
 
@@ -115,7 +116,7 @@ describe("PokemonService", () => {
     ])(
       "Should roll for an egg when two Pokemon can breed (roll %d).",
       async (roll, hasEgg) => {
-        jest.spyOn(Math, "random").mockReturnValue(roll);
+        vi.spyOn(Math, "random").mockReturnValue(roll);
         const { registrationId } = await register(true);
         await register(false);
 
@@ -131,7 +132,7 @@ describe("PokemonService", () => {
     );
 
     it("Should not produce an egg from two Pokemon of the same gender.", async () => {
-      jest.spyOn(Math, "random").mockReturnValue(0);
+      vi.spyOn(Math, "random").mockReturnValue(0);
       const { registrationId } = await register(true);
       await register(true);
 

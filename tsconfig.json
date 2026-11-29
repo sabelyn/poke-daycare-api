@@ -10,7 +10,7 @@
       "isolatedModules": true,
       "rootDir": ".",
       "outDir": "./build",
-      "types": ["jest", "node"],
+      "types": ["node"],
       "emitDecoratorMetadata": true,
       "experimentalDecorators": true,
       "sourceMap": true,

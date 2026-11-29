@@ -1,16 +1,17 @@
 import axios, { AxiosError } from "axios";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PokemonNotFoundError, PokemonOutOfRangeError } from "../src/errors";
 import PokemonApiRepository from "../src/repositories/pokemonApiRepository";
 import * as fakes from "./testData/testPokemonApiData";
 
-jest.mock("axios");
+vi.mock("axios");
 
 describe("PokemonApiRepository", () => {
-  const fakeAxios = jest.mocked(axios);
+  const fakeAxios = vi.mocked(axios);
   const repo = new PokemonApiRepository(fakeAxios);
 
   beforeEach(() => {
-    jest.restoreAllMocks();
+    vi.restoreAllMocks();
   });
 
   describe("getPokemon", () => {

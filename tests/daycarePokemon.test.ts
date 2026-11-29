@@ -1,3 +1,4 @@
+import { describe, expect, it } from "vitest";
 import DaycarePokemon from "../src/models/daycarePokemon";
 import Pokemon from "../src/models/pokemon";
 

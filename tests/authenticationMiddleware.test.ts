@@ -1,12 +1,13 @@
 import "reflect-metadata";
 import type { Request, Response } from "express";
 import { Container } from "inversify";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ITrainerService } from "../src/contracts";
 import { trainerServiceId } from "../src/contracts";
 import authMiddlewareFactory from "../src/middleware/authenticationMiddleware";
 
 describe("authenticationMiddleware", () => {
-  const authenticateTrainer = jest.fn();
+  const authenticateTrainer = vi.fn();
   const container = new Container();
   container
     .bind(trainerServiceId)
@@ -18,7 +19,7 @@ describe("authenticationMiddleware", () => {
 
   const run = async (authorization?: string) => {
     const req = { headers: { authorization } } as Request;
-    const next = jest.fn();
+    const next = vi.fn();
     await middleware(req, {} as Response, next);
     return { req, next };
   };

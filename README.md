@@ -21,7 +21,7 @@ For the sake of my time and sanity, I made a few decisions to limit the scope of
 
 ### Prerequisites
 
-- Node.js - 22.22.1 or later in the 22.x line, or 24.11 and up
+- Node.js - 22.22.1 or later in the 22.x line, 24.11 or later in the 24.x line, or 26 and up
 - pnpm - `npm i -g pnpm` or see the [pnpm installation docs](https://pnpm.io/installation)
 - A REST API client like Postman, Insomnia, or Yaak
 
@@ -230,7 +230,7 @@ To take your Pokemon out of the daycare and see its progress, call this endpoint
 - bcrypt for password hashing
 - Node-cache for basic in-memory caching
 - tsx to run the app without TypeScript compilation
-- Jest for unit testing
+- Vitest for unit testing
 - eslint / prettier for linting and code formatting
 - Husky / lint-staged to lint / format on a pre-commit hook
 
