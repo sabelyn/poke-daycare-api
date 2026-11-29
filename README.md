@@ -13,10 +13,10 @@ For the sake of my time and sanity, I made a few decisions to limit the scope of
 
 - I had to pick a game version when it came to Pokemon moves for the sake of consistency. I decided to go with my favorite version, which is Pokemon Crystal. Therefore, only Pokemon 1 through 251 (Generations I and II) are currently supported.
 - There's nothing involving held items.
-- In-game, two Pokemon have a chance to produce an egg every 256 steps the trainer takes. For now, this app just rolls that die once when a Pokemon is "picked up".
+- Eggs use Crystal's step timing: the first roll comes after 150 to 255 steps together, and each one after that comes 1 to 256 steps later. Since a Pokemon gains 1 EXP per step, the app works this out when a Pokemon is picked up instead of tracking it along the way.
 - When a Pokemon is registered, it only asks for their level. thus, their experience is automatically set to the minimum EXP they would need for that level.
 - An egg's species is the base form of the mother, or of the other parent when one of them is a Ditto. Base forms introduced after Generation II don't count, so Snorlax eggs hatch into Snorlax.
-- Breeding follows Crystal's rules: two Dittos can't breed, a Nidoran♀ mother's egg has an even chance of being either Nidoran, and the egg odds are the ones for Pokemon with the same original trainer (about 16% for the same species, 4% otherwise). It ignores DVs, which Crystal uses to keep related Pokemon from breeding.
+- Breeding follows Crystal's rules: two Dittos can't breed, a Nidoran♀ mother's egg has an even chance of being either Nidoran, and the odds for each egg roll are the ones for Pokemon with the same original trainer (about 16% for the same species, 4% otherwise). It ignores DVs, which Crystal uses to keep related Pokemon from breeding.
 
 ## Installation and Commands
 

@@ -21,6 +21,7 @@ import {
   StatusCodeError,
 } from "../errors";
 import DaycarePokemon from "../models/daycarePokemon";
+import { rollForEgg } from "../models/eggRolls";
 import Pokemon from "../models/pokemon";
 
 const SAME_SPECIES_EGG_CHANCE = 40 / 256;
@@ -220,9 +221,22 @@ export default class PokemonService implements IPokemonService {
       pokemon.species.id === otherPokemon.species.id
         ? SAME_SPECIES_EGG_CHANCE
         : DIFFERENT_SPECIES_EGG_CHANCE;
+    const stepsTogether = Math.min(
+      await this.getStepsTaken(pokemon),
+      await this.getStepsTaken(otherPokemon),
+    );
 
-    // Normally this would be calculated every 256 steps, but Ima make it simpler for now
-    return Math.random() < eggChance ? this.getEggSpecies(parentSpecies) : null;
+    return rollForEgg(stepsTogether, eggChance)
+      ? this.getEggSpecies(parentSpecies)
+      : null;
+  };
+
+  private getStepsTaken = async (pokemon: DaycarePokemon): Promise<number> => {
+    const startingExp = await this.getBaseExpForLevel(
+      pokemon.species.id,
+      pokemon.levelAtRegistration,
+    );
+    return pokemon.experience - startingExp;
   };
 
   private getEggSpecies = async (parentSpecies: Pokemon): Promise<Pokemon> => {

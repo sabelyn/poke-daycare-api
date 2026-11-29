@@ -101,6 +101,9 @@ describe("PokemonService", () => {
       isFemale,
     );
 
+  const addSteps = (steps = 255) =>
+    trainerService.addStepsToTrainer(username, steps);
+
   beforeEach(async () => {
     dataSource = await createDataSource(":memory:").initialize();
     const trainers = dataSource.getRepository(TrainerEntity);
@@ -225,6 +228,7 @@ describe("PokemonService", () => {
         vi.spyOn(Math, "random").mockReturnValue(roll);
         const { registrationId } = await register(true);
         await register(false);
+        await addSteps();
 
         const { egg, message } = await service.pickUpPokemon(
           username,
@@ -247,6 +251,7 @@ describe("PokemonService", () => {
         vi.spyOn(Math, "random").mockReturnValue(roll);
         const { registrationId } = await register(true);
         await register(false);
+        await addSteps();
 
         const { message } = await service.pickUpPokemon(
           username,
@@ -282,6 +287,7 @@ describe("PokemonService", () => {
           for (const pickUpFirst of [true, false]) {
             const first = await registerSpecies(species1, isFemale1);
             const second = await registerSpecies(species2, isFemale2);
+            await addSteps();
             const [target, other] = pickUpFirst
               ? [first, second]
               : [second, first];
@@ -310,6 +316,7 @@ describe("PokemonService", () => {
             species1.canBeFemale,
           );
           await registerSpecies(species2);
+          await addSteps();
 
           const { egg } = await service.pickUpPokemon(username, registrationId);
           expect(egg !== null).toBe(hasEgg);
@@ -330,9 +337,11 @@ describe("PokemonService", () => {
         async (_, partner, speciesRoll, expected) => {
           vi.spyOn(Math, "random")
             .mockReturnValueOnce(0)
+            .mockReturnValueOnce(0)
             .mockReturnValueOnce(speciesRoll);
           const { registrationId } = await registerSpecies(nidoranF, true);
           await registerSpecies(partner);
+          await addSteps();
 
           const { egg } = await service.pickUpPokemon(username, registrationId);
           expect(egg?.name).toBe(expected);
@@ -349,19 +358,64 @@ describe("PokemonService", () => {
         async (_, partner, isFemale, speciesRoll, expected) => {
           vi.spyOn(Math, "random")
             .mockReturnValueOnce(0)
+            .mockReturnValueOnce(0)
             .mockReturnValue(speciesRoll);
           const { registrationId } = await registerSpecies(nidoranM);
           await registerSpecies(partner, isFemale);
+          await addSteps();
 
           const { egg } = await service.pickUpPokemon(username, registrationId);
           expect(egg?.name).toBe(expected);
         },
       );
 
+      it("Should not produce an egg without any steps.", async () => {
+        vi.spyOn(Math, "random").mockReturnValue(0);
+        const { registrationId } = await registerSpecies(ditto);
+        await registerSpecies(blobadoo);
+
+        const { egg } = await service.pickUpPokemon(username, registrationId);
+        expect(egg).toBeNull();
+      });
+
+      it.each([
+        [149, true, false],
+        [149, false, false],
+        [150, true, true],
+        [150, false, true],
+      ])(
+        "Should only count the %d steps taken together (first picked up: %s).",
+        async (sharedSteps, pickUpFirst, hasEgg) => {
+          vi.spyOn(Math, "random").mockReturnValue(0);
+          const first = await registerSpecies(ditto);
+          await addSteps(1000);
+          const second = await registerSpecies(blobadoo);
+          await addSteps(sharedSteps);
+
+          const target = pickUpFirst ? first : second;
+          const { egg } = await service.pickUpPokemon(
+            username,
+            target.registrationId,
+          );
+          expect(egg !== null).toBe(hasEgg);
+        },
+      );
+
+      it("Should count steps for level 100 Pokemon.", async () => {
+        vi.spyOn(Math, "random").mockReturnValue(0);
+        const { registrationId } = await register(true, 100);
+        await register(false, 100);
+        await addSteps(150);
+
+        const { egg } = await service.pickUpPokemon(username, registrationId);
+        expect(egg?.name).toBe("blobadoo");
+      });
+
       it("Should not produce an egg from two Dittos.", async () => {
         vi.spyOn(Math, "random").mockReturnValue(0);
         const { registrationId } = await registerSpecies(ditto);
         await registerSpecies(ditto);
+        await addSteps();
 
         const { egg } = await service.pickUpPokemon(username, registrationId);
         expect(egg).toBeNull();
@@ -370,6 +424,7 @@ describe("PokemonService", () => {
       it("Should not produce an egg from a single Pokemon.", async () => {
         vi.spyOn(Math, "random").mockReturnValue(0);
         const { registrationId } = await registerSpecies(ditto);
+        await addSteps();
         const { egg } = await service.pickUpPokemon(username, registrationId);
         expect(egg).toBeNull();
       });
@@ -378,6 +433,7 @@ describe("PokemonService", () => {
         vi.spyOn(Math, "random").mockReturnValue(0);
         const { registrationId } = await registerSpecies(blobadult, true);
         await registerSpecies(blobadult);
+        await addSteps();
         vi.spyOn(fakeApi, "getPokemon").mockRejectedValue(
           new Error("PokeAPI is down"),
         );
@@ -407,6 +463,7 @@ describe("PokemonService", () => {
       vi.spyOn(Math, "random").mockReturnValue(0);
       const { registrationId } = await register(true);
       await register(true);
+      await addSteps();
 
       const { message } = await service.pickUpPokemon(username, registrationId);
       expect(message).not.toContain("egg");

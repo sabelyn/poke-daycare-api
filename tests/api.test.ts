@@ -406,6 +406,7 @@ describe("API", () => {
       vi.spyOn(Math, "random").mockReturnValue(0);
       const { body } = await registerPokemon({ isFemale: true });
       await registerPokemon({ speciesId: 2 });
+      await addSteps(255);
 
       const res = await pickUp(body.registrationId);
       expect(res.status).toBe(200);
