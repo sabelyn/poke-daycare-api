@@ -6,6 +6,7 @@ import StatusCodeError from "../errors/statusCodeError";
 import authorizationMiddleware from "../middleware/authorizationMiddleware";
 import { isCredentials, validateCredentials } from "./dtos/credentials";
 import { isPokemonRegistration } from "./dtos/pokemonRegistration";
+import { parseRegistrationId, parseSpeciesId, parseStepCount } from "./params";
 
 const trainerRouterFactory = (container: Container) => {
   const router = Router();
@@ -24,7 +25,7 @@ const trainerRouterFactory = (container: Container) => {
     const validationError = validateCredentials(creds);
     if (validationError) {
       return next(
-        new StatusCodeError(`Invalid credentials: ${validationError}.`, 400),
+        new StatusCodeError(`Invalid credentials: ${validationError}`, 400),
       );
     }
 
@@ -33,7 +34,7 @@ const trainerRouterFactory = (container: Container) => {
       await service.registerNewTrainer(creds.username, creds.password);
       res.status(201);
       return res.send(
-        `Thanks for signing up with the POkemon Daycare, ${creds.username}!`,
+        `Thanks for signing up with the Pokemon Daycare, ${creds.username}!`,
       );
     } catch (err) {
       return next(err);
@@ -55,20 +56,9 @@ const trainerRouterFactory = (container: Container) => {
     const pokemonService = container.get(pokemonServiceId);
 
     try {
-      const registeredPokemon =
-        await pokemonService.getTrainersPokemon(username);
-      if (registeredPokemon.length >= 2) {
-        return next(
-          new StatusCodeError(
-            "Only up to 2 Pokemon can be registered at a time.",
-            400,
-          ),
-        );
-      }
-
       const newPokemon = await pokemonService.registerNewPokemon(
         username,
-        regData.speciesId,
+        parseSpeciesId(regData.speciesId),
         regData.level,
         regData.moves,
         regData.nickname,
@@ -86,14 +76,10 @@ const trainerRouterFactory = (container: Container) => {
 
   router.get("/pokemon/:registrationId", async (req, res, next) => {
     const { username } = req as unknown as AuthenticatedRequest; // Ewww...
-    const registrationId = parseInt(req.params.registrationId, 10);
-    if (isNaN(registrationId) || registrationId < 1) {
-      return next(new StatusCodeError("Invalid pokemon registration ID.", 400));
-    }
-
     const pokemonService = container.get(pokemonServiceId);
 
     try {
+      const registrationId = parseRegistrationId(req.params.registrationId);
       const pokemon = await pokemonService.getTrainersPokemonById(
         username,
         registrationId,
@@ -135,17 +121,11 @@ const trainerRouterFactory = (container: Container) => {
     }
   });
 
-  router.post(/^\/steps\/(?<count>\d+)\/?$/, async (req, res, next) => {
-    const { username } = req as AuthenticatedRequest;
-    const steps = parseInt(req.params.count);
-    if (isNaN(steps)) {
-      return next(
-        new StatusCodeError("Step count is not a valid number.", 400),
-      );
-    }
-
+  router.post("/steps/:count", async (req, res, next) => {
+    const { username } = req as unknown as AuthenticatedRequest;
     const trainerService = container.get(trainerServiceId);
     try {
+      const steps = parseStepCount(req.params.count);
       await trainerService.addStepsToTrainer(username, steps);
       res.send("Great job! Your Pokemon are growing!");
     } catch (err) {
@@ -153,37 +133,27 @@ const trainerRouterFactory = (container: Container) => {
     }
   });
 
-  router.delete(
-    /^\/pokemon\/pickup\/(?<registrationId>\d+)\/?$/,
-    async (req, res, next) => {
-      const { username } = req as AuthenticatedRequest;
-      const registrationId = parseInt(req.params.registrationId);
-      if (isNaN(registrationId)) {
-        return next(
-          new StatusCodeError("Invalid Pokemon registration ID.", 400),
-        );
-      }
-
-      const pokemonService = container.get(pokemonServiceId);
-      try {
-        const { pokemon, message } = await pokemonService.pickUpPokemon(
-          username,
-          registrationId,
-        );
-        return res.json({
-          message,
-          pokemon: {
-            name: pokemon.name,
-            species: pokemon.species.name,
-            level: pokemon.level,
-            moves: pokemon.moves,
-          },
-        });
-      } catch (err) {
-        return next(err);
-      }
-    },
-  );
+  router.delete("/pokemon/pickup/:registrationId", async (req, res, next) => {
+    const { username } = req as unknown as AuthenticatedRequest;
+    const pokemonService = container.get(pokemonServiceId);
+    try {
+      const { pokemon, message } = await pokemonService.pickUpPokemon(
+        username,
+        parseRegistrationId(req.params.registrationId),
+      );
+      return res.json({
+        message,
+        pokemon: {
+          name: pokemon.name,
+          species: pokemon.species.name,
+          level: pokemon.level,
+          moves: pokemon.moves,
+        },
+      });
+    } catch (err) {
+      return next(err);
+    }
+  });
 
   return router;
 };

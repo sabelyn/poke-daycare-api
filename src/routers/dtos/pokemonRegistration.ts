@@ -19,6 +19,7 @@ export const isPokemonRegistration = (
     typeof reg.level === "number" &&
     Array.isArray(reg.moves) &&
     (reg.isFemale === undefined || typeof reg.isFemale === "boolean") &&
-    (reg.nickname === undefined || typeof reg.nickname === "string")
+    (reg.nickname === undefined ||
+      (typeof reg.nickname === "string" && reg.nickname.trim().length > 0))
   );
 };

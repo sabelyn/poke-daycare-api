@@ -15,4 +15,7 @@ AppDataSource.initialize()
       console.log(`Now listening on port ${port}`);
     });
   })
-  .catch(console.error);
+  .catch(err => {
+    console.error(err);
+    process.exitCode = 1;
+  });

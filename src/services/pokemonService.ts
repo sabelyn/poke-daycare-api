@@ -14,7 +14,12 @@ import {
   trainerRepositoryId,
 } from "../contracts";
 import type PokemonEntity from "../data/entities/pokemonEntity";
-import { StatusCodeError } from "../errors";
+import { isSqliteError } from "../data/sqliteErrors";
+import {
+  DaycareFullError,
+  RegistrationNotFoundError,
+  StatusCodeError,
+} from "../errors";
 import DaycarePokemon from "../models/daycarePokemon";
 import type Pokemon from "../models/pokemon";
 
@@ -108,9 +113,9 @@ export default class PokemonService implements IPokemonService {
     const species = await this.getPokemonFromCache(pokeId);
 
     // Validate level
-    if (level < 1 || level > 100) {
+    if (!Number.isInteger(level) || level < 1 || level > 100) {
       throw new StatusCodeError(
-        "Pokemon level must be between 1 and 100.",
+        "Pokemon level must be a whole number between 1 and 100.",
         400,
       );
     }
@@ -118,6 +123,12 @@ export default class PokemonService implements IPokemonService {
     // Validate move list
     if (moves.length < 1 || moves.length > 4) {
       throw new StatusCodeError("A pokemon must have from 1 to 4 moves.", 400);
+    }
+    if (new Set(moves).size !== moves.length) {
+      throw new StatusCodeError(
+        "A pokemon's moves must all be different.",
+        400,
+      );
     }
     const validMoves = species.possibleMoves.map(m => m.name);
     const invalidMoves = moves.filter(m => !validMoves.includes(m));
@@ -137,7 +148,7 @@ export default class PokemonService implements IPokemonService {
 
     // Good enough!
     const trainer = await this._trainerRepository.findOneByOrFail({ username });
-    const newPokemon = await this._pokemonRepository.create({
+    const newPokemon = this._pokemonRepository.create({
       pokemonId: species.id,
       nickname,
       exp: await this.getBaseExpForLevel(species.id, level),
@@ -146,7 +157,14 @@ export default class PokemonService implements IPokemonService {
       moves,
       trainer,
     });
-    await this._pokemonRepository.save(newPokemon);
+    try {
+      await this._pokemonRepository.insert(newPokemon);
+    } catch (err) {
+      if (isSqliteError(err, "SQLITE_CONSTRAINT_TRIGGER")) {
+        throw new DaycareFullError();
+      }
+      throw err;
+    }
 
     return this.mapDaycarePokemonFromEntity(newPokemon);
   };
@@ -159,10 +177,7 @@ export default class PokemonService implements IPokemonService {
 
     const pokemon = allPokemon.find(p => p.registrationId === registrationId);
     if (!pokemon) {
-      throw new StatusCodeError(
-        `You don't have a Pokemon with registration ID ${registrationId} checked in with us.`,
-        404,
-      );
+      throw new RegistrationNotFoundError(registrationId);
     }
 
     const level = await this.getLevelForExp(
@@ -178,7 +193,7 @@ export default class PokemonService implements IPokemonService {
         pokemon.species.id === otherPokemon.species.id ? 50 : 20;
 
       // Normally this would be calculated every 256 steps, but Ima make it simpler for now
-      const random = Math.random() * 99;
+      const random = Math.random() * 100;
       if (random < eggChance) {
         hasAnEgg = true;
       }
@@ -190,7 +205,10 @@ export default class PokemonService implements IPokemonService {
       hasAnEgg,
     );
 
-    await this._pokemonRepository.delete(registrationId);
+    const { affected } = await this._pokemonRepository.delete(registrationId);
+    if (affected === 0) {
+      throw new RegistrationNotFoundError(registrationId);
+    }
     return { pokemon, message };
   };
 
@@ -202,12 +220,12 @@ export default class PokemonService implements IPokemonService {
     const levelsGained = pokemon.level - pokemon.levelAtRegistration;
     let message = `${pokemon.name} looks happy to see you `;
     if (levelsGained > 0) {
-      message += `and has grown by ${levelsGained} level${levelsGained > 1 ? "s" : ""}! `;
+      message += `and has grown by ${levelsGained} level${levelsGained > 1 ? "s" : ""}!`;
       if (hasLearnedMoves) {
-        message += "It has even learned some new moves!";
+        message += " It has even learned some new moves!";
       }
     } else {
-      message += ` but hasn't grown much.`;
+      message += "but hasn't grown much.";
     }
 
     if (hasAnEgg) {

@@ -75,6 +75,21 @@ describe("PokemonApiRepository", () => {
       },
     );
 
+    it("Should encode identifiers in request paths.", async () => {
+      fakeAxios.get.mockImplementation((path: string) =>
+        Promise.resolve({
+          data: path.includes("species")
+            ? fakes.blobadoo
+            : fakes.blobadooVariety,
+        }),
+      );
+
+      await repo.getPokemon("25/../26?x=1");
+      expect(fakeAxios.get).toHaveBeenCalledWith(
+        "pokemon-species/25%2F..%2F26%3Fx%3D1",
+      );
+    });
+
     // Errors
     it("Should throw PokemonNotFoundError if species is not found.", async () => {
       fakeAxios.get.mockImplementation(() => {

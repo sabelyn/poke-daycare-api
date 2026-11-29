@@ -22,15 +22,29 @@ const blobadoo = new Pokemon(
   ],
 );
 
+const mrBlob = new Pokemon(
+  2,
+  "mr-blob2",
+  true,
+  true,
+  true,
+  ["monster"],
+  "slow",
+  [{ name: "consume", levelLearned: 1 }],
+);
+
 const expPerLevel = Array.from({ length: 100 }, (_, i) => i * 10);
 
 const fakePokemonApi: IPokemonApiRepository = {
   getExperiencePerLevel: async () => expPerLevel,
   getPokemon: async pokeId => {
-    if (pokeId !== blobadoo.id && pokeId !== blobadoo.name) {
+    const match = [blobadoo, mrBlob].find(
+      p => p.id === pokeId || p.name === pokeId,
+    );
+    if (!match) {
       throw new PokemonNotFoundError(pokeId);
     }
-    return blobadoo;
+    return match;
   },
 };
 
@@ -38,5 +52,10 @@ export const createTestApp = async () => {
   const dataSource = await createDataSource(":memory:").initialize();
   const container = createContainer(dataSource);
   container.rebindSync(pokemonApiRepositoryId).toConstantValue(fakePokemonApi);
-  return { app: createApp(container), container, dataSource };
+  return {
+    app: createApp(container),
+    container,
+    dataSource,
+    pokemonApi: fakePokemonApi,
+  };
 };

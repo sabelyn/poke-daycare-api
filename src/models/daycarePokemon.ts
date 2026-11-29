@@ -53,14 +53,12 @@ export default class DaycarePokemon {
     prevLevel: number,
     currentLevel: number,
   ): boolean => {
-    const movesToLearn = this.species.possibleMoves.filter(
-      m => m.levelLearned > prevLevel && m.levelLearned <= currentLevel,
-    );
-    if (movesToLearn.length === 0) {
-      return false;
-    }
+    const movesToLearn = this.species.possibleMoves
+      .filter(m => m.levelLearned > prevLevel && m.levelLearned <= currentLevel)
+      .sort((a, b) => a.levelLearned - b.levelLearned);
 
     const currentMoves = this.moves;
+    let hasLearnedMoves = false;
     for (const newMove of movesToLearn) {
       if (currentMoves.includes(newMove.name)) {
         continue;
@@ -69,9 +67,10 @@ export default class DaycarePokemon {
         currentMoves.shift();
       }
       currentMoves.push(newMove.name);
+      hasLearnedMoves = true;
     }
 
     this._moves = currentMoves;
-    return true;
+    return hasLearnedMoves;
   };
 }

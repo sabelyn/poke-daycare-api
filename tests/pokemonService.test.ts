@@ -48,7 +48,10 @@ describe("PokemonService", () => {
   beforeEach(async () => {
     dataSource = await createDataSource(":memory:").initialize();
     const trainers = dataSource.getRepository(TrainerEntity);
-    trainerService = new TrainerService(trainers);
+    trainerService = new TrainerService(
+      trainers,
+      dataSource.getRepository(PokemonEntity),
+    );
     service = new PokemonService(
       new CachingService(new Cache()),
       fakeApi,
@@ -75,6 +78,31 @@ describe("PokemonService", () => {
       ]);
     });
 
+    it("Should hold the limit of 2 when requests race.", async () => {
+      const results = await Promise.allSettled(
+        Array.from({ length: 5 }, () => register(true)),
+      );
+
+      const rejected = results.filter(r => r.status === "rejected");
+      expect(rejected).toHaveLength(3);
+      rejected.forEach(r => expect(r.reason).toMatchObject({ status: 400 }));
+      await expect(service.getTrainersPokemon(username)).resolves.toHaveLength(
+        2,
+      );
+    });
+
+    it("Should apply the limit to each trainer separately.", async () => {
+      await trainerService.registerNewTrainer("other_trainer", "Password_1");
+      await register(true);
+      await register(true);
+
+      await expect(
+        service.registerNewPokemon("other_trainer", blobadoo.id, 5, [
+          "consume",
+        ]),
+      ).resolves.toMatchObject({ level: 5 });
+    });
+
     it("Should leave the trainer's credentials intact.", async () => {
       await register(true);
       await expect(
@@ -91,6 +119,28 @@ describe("PokemonService", () => {
 
       const registered = await service.getTrainersPokemon(username);
       expect(registered.map(p => p.experience)).toEqual([65, 65]);
+    });
+
+    it("Should count every step when requests race.", async () => {
+      await register(true);
+      await Promise.all(
+        Array.from({ length: 20 }, () =>
+          trainerService.addStepsToTrainer(username, 10),
+        ),
+      );
+
+      const [pokemon] = await service.getTrainersPokemon(username);
+      expect(pokemon.experience).toBe(240);
+    });
+
+    it("Should not bring back a Pokemon picked up at the same time.", async () => {
+      const { registrationId } = await register(true);
+      await Promise.all([
+        trainerService.addStepsToTrainer(username, 10),
+        service.pickUpPokemon(username, registrationId),
+      ]);
+
+      await expect(service.getTrainersPokemon(username)).resolves.toEqual([]);
     });
   });
 
@@ -131,6 +181,36 @@ describe("PokemonService", () => {
       },
     );
 
+    it.each([
+      [0.499, true],
+      [0.5, false],
+    ])(
+      "Should give two of the same species even egg odds (roll %s).",
+      async (roll, hasEgg) => {
+        vi.spyOn(Math, "random").mockReturnValue(roll);
+        const { registrationId } = await register(true);
+        await register(false);
+
+        const { message } = await service.pickUpPokemon(
+          username,
+          registrationId,
+        );
+        expect(message.includes("egg")).toBe(hasEgg);
+      },
+    );
+
+    it("Should release a Pokemon only once when requests race.", async () => {
+      const { registrationId } = await register(true);
+      const results = await Promise.allSettled([
+        service.pickUpPokemon(username, registrationId),
+        service.pickUpPokemon(username, registrationId),
+      ]);
+      expect(results.map(r => r.status).sort()).toEqual([
+        "fulfilled",
+        "rejected",
+      ]);
+    });
+
     it("Should not produce an egg from two Pokemon of the same gender.", async () => {
       vi.spyOn(Math, "random").mockReturnValue(0);
       const { registrationId } = await register(true);
@@ -149,7 +229,9 @@ describe("PokemonService", () => {
         registrationId,
       );
       expect(pokemon.level).toBe(100);
-      expect(message).toContain("hasn't grown much");
+      expect(message).toBe(
+        "blobadoo looks happy to see you but hasn't grown much.",
+      );
     });
   });
 });

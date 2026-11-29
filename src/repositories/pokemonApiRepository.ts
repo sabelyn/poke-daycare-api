@@ -76,7 +76,9 @@ export default class PokemonApiRepository implements IPokemonApiRepository {
 
   // Raw Resource Getters
   private getGrowthRate = async (rate: string): Promise<GrowthRate> => {
-    const res = await this._client.get(`/growth-rate/${rate}`);
+    const res = await this._client.get(
+      `/growth-rate/${encodeURIComponent(rate)}`,
+    );
     return res.data;
   };
 
@@ -84,13 +86,13 @@ export default class PokemonApiRepository implements IPokemonApiRepository {
     pokeId: string | number,
   ): Promise<PokemonSpecies> => {
     const res = await this._client.get<PokemonSpecies>(
-      `pokemon-species/${pokeId}`,
+      `pokemon-species/${encodeURIComponent(pokeId)}`,
     );
     return res.data;
   };
 
   private getPokemonVariety = async (name: string): Promise<PokemonVariety> => {
-    const res = await this._client.get(`pokemon/${name}`);
+    const res = await this._client.get(`pokemon/${encodeURIComponent(name)}`);
     return res.data;
   };
 

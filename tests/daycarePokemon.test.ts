@@ -40,6 +40,46 @@ describe("DaycarePokemon", () => {
     });
   });
 
+  describe("levelUpAndLearnMoves with unordered moves", () => {
+    const species = new Pokemon(4, "Charmander", true, true, true, [], "", [
+      { name: "flamethrower", levelLearned: 31 },
+      { name: "rage", levelLearned: 19 },
+      { name: "fire-spin", levelLearned: 49 },
+      { name: "smokescreen", levelLearned: 13 },
+      { name: "slash", levelLearned: 37 },
+      { name: "ember", levelLearned: 7 },
+      { name: "scary-face", levelLearned: 25 },
+      { name: "dragon-rage", levelLearned: 43 },
+    ]);
+
+    it("Should learn moves in level order.", () => {
+      const pokemon = new DaycarePokemon(1, species, 0, 1, [
+        "scratch",
+        "growl",
+      ]);
+      expect(pokemon.levelUpAndLearnMoves(100)).toBe(true);
+      expect(pokemon.moves).toEqual([
+        "flamethrower",
+        "slash",
+        "dragon-rage",
+        "fire-spin",
+      ]);
+    });
+
+    it("Should not report learning moves that were already known.", () => {
+      const pokemon = new DaycarePokemon(1, species, 0, 5, ["ember"]);
+      expect(pokemon.levelUpAndLearnMoves(8)).toBe(false);
+      expect(pokemon.level).toBe(8);
+      expect(pokemon.moves).toEqual(["ember"]);
+    });
+
+    it("Should leave the species' move list untouched.", () => {
+      const before = species.possibleMoves.map(m => m.name);
+      new DaycarePokemon(1, species, 0, 1, []).levelUpAndLearnMoves(100);
+      expect(species.possibleMoves.map(m => m.name)).toEqual(before);
+    });
+  });
+
   describe("get name", () => {
     it.each([
       ["Ouch", "Ouch"],

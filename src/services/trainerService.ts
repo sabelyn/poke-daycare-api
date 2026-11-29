@@ -1,15 +1,21 @@
 import bcrypt from "bcrypt";
 import { inject, injectable } from "inversify";
-import type { Repository } from "typeorm";
-import { ITrainerService, trainerRepositoryId } from "../contracts";
-import type TrainerEntity from "../data/entities/trainerEntity";
+import type {
+  IPokemonRepository,
+  ITrainerRepository,
+  ITrainerService,
+} from "../contracts";
+import { pokemonRepositoryId, trainerRepositoryId } from "../contracts";
+import { isSqliteError } from "../data/sqliteErrors";
 import { UsernameUnavailableError } from "../errors";
 
 @injectable()
 export default class TrainerService implements ITrainerService {
   constructor(
     @inject(trainerRepositoryId)
-    private readonly _trainerRepository: Repository<TrainerEntity>,
+    private readonly _trainerRepository: ITrainerRepository,
+    @inject(pokemonRepositoryId)
+    private readonly _pokemonRepository: IPokemonRepository,
   ) {}
 
   public authenticateTrainer = async (username: string, password: string) => {
@@ -26,35 +32,25 @@ export default class TrainerService implements ITrainerService {
   };
 
   public registerNewTrainer = async (username: string, password: string) => {
-    const nameIsTaken = await this._trainerRepository.existsBy({ username });
-    if (nameIsTaken) {
-      throw new UsernameUnavailableError(username);
-    }
-
     const hashedPassword = await bcrypt.hash(password, 10);
-    const trainer = await this._trainerRepository.create({
-      username,
-      password: hashedPassword,
-      registeredPokemon: [],
-    });
-    await this._trainerRepository.save(trainer);
+    try {
+      await this._trainerRepository.insert({
+        username,
+        password: hashedPassword,
+      });
+    } catch (err) {
+      if (isSqliteError(err, "SQLITE_CONSTRAINT_PRIMARYKEY")) {
+        throw new UsernameUnavailableError(username);
+      }
+      throw err;
+    }
   };
 
   public addStepsToTrainer = async (username: string, steps: number) => {
-    const trainer = await this.getTrainer(username);
-    trainer.registeredPokemon.forEach(p => {
-      p.exp += steps;
-    });
-    await this._trainerRepository.save(trainer);
-  };
-
-  private getTrainer = (
-    username: string,
-  ): Promise<Omit<TrainerEntity, "password">> => {
-    return this._trainerRepository.findOneOrFail({
-      relations: { registeredPokemon: true },
-      select: { username: true, registeredPokemon: true },
-      where: { username },
-    });
+    await this._pokemonRepository.increment(
+      { trainer: { username } },
+      "exp",
+      steps,
+    );
   };
 }

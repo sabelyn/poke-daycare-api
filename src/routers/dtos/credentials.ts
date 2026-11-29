@@ -15,7 +15,7 @@ export const validateCredentials = (creds: Credentials): string | null => {
 
   const passwordRegex = /^[a-zA-Z0-9_$@!]{8,20}$/;
   if (!passwordRegex.test(creds.password)) {
-    return "Password must be between 8 and 20 characters and can only contain letters, number, and the special characters _, $, @, and !.";
+    return "Password must be between 8 and 20 characters and can only contain letters, numbers, and the special characters _, $, @, and !.";
   }
 
   return null;

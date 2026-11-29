@@ -123,10 +123,10 @@ A trainer (user) can register up to 2 Pokemon in the daycare at once. Use the fo
 ```
 {
   "speciesId": "number|string", // A number between 1 and 251 or a valid Pokemon name from Generations I or II
-  "nickname"?: "string", // Optional - a nickname for your Pokemon
+  "nickname"?: "string", // Optional - a nickname for your Pokemon, which can't be blank
   "isFemale"?: "bool", // Whether your Pokemon is female. You'll get an error if the Pokemon can't be female.
-  "level": "number", // Your Pokemon's current level - a number between 1 and 100
-  "moves": "string[]" // 1 to 4 move names your Pokemon currently knows. These names must be in and match the list of possible moves returned by the first endpoint
+  "level": "number", // Your Pokemon's current level - a whole number between 1 and 100
+  "moves": "string[]" // 1 to 4 different move names your Pokemon currently knows. These names must be in and match the list of possible moves returned by the first endpoint
 }
 ```
 
@@ -149,7 +149,7 @@ Pokemon in the daycare level up as a trainer takes steps. This endpoint adds exp
 
 **Request Parameters**
 
-- stepCount - A number representing the steps the trainer has taken.
+- stepCount - A whole number from 0 to 1,000,000 representing the steps the trainer has taken.
 
 **Request Body:** None
 
