@@ -15,7 +15,8 @@ For the sake of my time and sanity, I made a few decisions to limit the scope of
 - There's nothing involving held items.
 - In-game, two Pokemon have a chance to produce an egg every 256 steps the trainer takes. For now, this app just rolls that die once when a Pokemon is "picked up".
 - When a Pokemon is registered, it only asks for their level. thus, their experience is automatically set to the minimum EXP they would need for that level.
-- There's no actual information about the egg if one generates; it's just a boolean.
+- An egg's species is the base form of the mother, or of the other parent when one of them is a Ditto. Base forms introduced after Generation II don't count, so Snorlax eggs hatch into Snorlax.
+- Unlike in the games, two Dittos can breed, and they produce a Ditto egg.
 
 ## Installation and Commands
 
@@ -217,6 +218,9 @@ To take your Pokemon out of the daycare and see its progress, call this endpoint
     "species": "string", // The Pokemon's species name - in case it has a nickname
     "level": "number", // The Pokemon's new level
     "moves": "string[]" // The Pokemon's move list, possibly different from when it was registered
+  },
+  "egg": { // The egg you're also receiving, or null if there isn't one
+    "species": "string" // The species that will hatch from the egg
   }
 }
 ```

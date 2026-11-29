@@ -137,7 +137,7 @@ const trainerRouterFactory = (container: Container) => {
     const { username } = req as unknown as AuthenticatedRequest;
     const pokemonService = container.get(pokemonServiceId);
     try {
-      const { pokemon, message } = await pokemonService.pickUpPokemon(
+      const { pokemon, egg, message } = await pokemonService.pickUpPokemon(
         username,
         parseRegistrationId(req.params.registrationId),
       );
@@ -149,6 +149,7 @@ const trainerRouterFactory = (container: Container) => {
           level: pokemon.level,
           moves: pokemon.moves,
         },
+        egg: egg && { species: egg.name },
       });
     } catch (err) {
       return next(err);

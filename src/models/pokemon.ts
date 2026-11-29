@@ -12,6 +12,7 @@ export default class Pokemon {
     public readonly eggGroups: string[],
     public readonly growthRate: string,
     public readonly possibleMoves: PokemonMove[],
+    public readonly evolvesFromId: number | null = null,
   ) {}
 
   get isDitto() {

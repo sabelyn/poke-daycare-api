@@ -80,6 +80,56 @@ describe("DaycarePokemon", () => {
     });
   });
 
+  describe("getEggParentSpecies", () => {
+    const makeSpecies = (id: number, name: string) =>
+      new Pokemon(id, name, true, true, true, ["monster"], "", []);
+    const ditto = new Pokemon(
+      Pokemon.DITTO_ID,
+      "ditto",
+      false,
+      false,
+      true,
+      ["ditto"],
+      "",
+      [],
+    );
+    const genderless = new Pokemon(
+      81,
+      "magnemite",
+      false,
+      false,
+      true,
+      ["mineral"],
+      "",
+      [],
+    );
+    const mother = makeSpecies(1, "mother");
+    const father = makeSpecies(2, "father");
+
+    const make = (species: Pokemon, isFemale = false) =>
+      new DaycarePokemon(1, species, 0, 1, [], null, isFemale);
+
+    it.each([
+      ["female and male", make(mother, true), make(father), "mother"],
+      ["Ditto and female", make(ditto), make(mother, true), "mother"],
+      ["Ditto and male", make(ditto), make(father), "father"],
+      ["Ditto and genderless", make(ditto), make(genderless), "magnemite"],
+      ["Ditto and Ditto", make(ditto), make(ditto), "ditto"],
+    ])(
+      "Should pick the right parent for %s in either order.",
+      (_, pokemon1, pokemon2, expected) => {
+        expect(pokemon1.getEggParentSpecies(pokemon2)?.name).toBe(expected);
+        expect(pokemon2.getEggParentSpecies(pokemon1)?.name).toBe(expected);
+      },
+    );
+
+    it("Should return null for Pokemon that can't breed.", () => {
+      const pokemon1 = make(father);
+      const pokemon2 = make(father);
+      expect(pokemon1.getEggParentSpecies(pokemon2)).toBeNull();
+    });
+  });
+
   describe("get name", () => {
     it.each([
       ["Ouch", "Ouch"],
@@ -229,6 +279,12 @@ describe("DaycarePokemon", () => {
         expect(pokemon1.canBreedWith(pokemon2)).toBe(true);
       },
     );
+
+    it("Should return true for two Dittos.", () => {
+      const ditto1 = new DaycarePokemon(1, dittoSpecies, 100, 1);
+      const ditto2 = new DaycarePokemon(2, dittoSpecies, 100, 1);
+      expect(ditto1.canBreedWith(ditto2)).toBe(true);
+    });
 
     it.each([
       [femaleOnlySpecies, incompatibleSpecies],

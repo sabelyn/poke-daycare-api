@@ -389,6 +389,7 @@ describe("API", () => {
           level: 8,
           moves: ["consume", "engulf"],
         },
+        egg: null,
       });
       expect((await listPokemon()).body).toEqual([]);
     });
@@ -400,6 +401,16 @@ describe("API", () => {
         expect(res.status).toBe(400);
       },
     );
+
+    it("Should include the species of an egg.", async () => {
+      vi.spyOn(Math, "random").mockReturnValue(0);
+      const { body } = await registerPokemon({ isFemale: true });
+      await registerPokemon({ speciesId: 2 });
+
+      const res = await pickUp(body.registrationId);
+      expect(res.status).toBe(200);
+      expect(res.body.egg).toEqual({ species: "blobadoo" });
+    });
 
     it("Should leave another trainer's Pokemon alone.", async () => {
       await signUp(otherUsername);

@@ -41,6 +41,18 @@ export default class DaycarePokemon {
     return (this.isFemale && other.isMale) || (this.isMale && other.isFemale);
   };
 
+  public getEggParentSpecies = (other: DaycarePokemon): Pokemon | null => {
+    if (!this.canBreedWith(other)) {
+      return null;
+    } else if (this.species.isDitto) {
+      return other.species;
+    } else if (other.species.isDitto) {
+      return this.species;
+    }
+
+    return this.isFemale ? this.species : other.species;
+  };
+
   public levelUpAndLearnMoves = (level: number): boolean => {
     if (level > this._level) {
       this._level = level;

@@ -2,7 +2,11 @@ import type { ServiceIdentifier } from "inversify";
 import type DaycarePokemon from "../models/daycarePokemon";
 import type Pokemon from "../models/pokemon";
 
-export type PokemonPickupInfo = { pokemon: DaycarePokemon; message: string };
+export type PokemonPickupInfo = {
+  pokemon: DaycarePokemon;
+  egg: Pokemon | null;
+  message: string;
+};
 
 export interface IPokemonService {
   getBaseExpForLevel(pokeId: number, level: number): Promise<number>;

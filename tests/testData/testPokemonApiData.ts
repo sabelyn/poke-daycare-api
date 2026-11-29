@@ -7,6 +7,7 @@ export const blobadoo: PokemonSpecies = {
   id: 1,
   name: "Blobadoo", // It's like Ditto, but even more nebulous
   egg_groups: [{ name: "monster" }],
+  evolves_from_species: null,
   gender_rate: 4,
   growth_rate: { name: "slow" },
   is_baby: false,

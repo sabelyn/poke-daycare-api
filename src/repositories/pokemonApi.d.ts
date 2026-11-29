@@ -2,6 +2,7 @@ type NamedApiResource = { name: string };
 
 export type PokemonSpecies = {
   egg_groups: NamedApiResource[];
+  evolves_from_species: (NamedApiResource & { url: string }) | null;
   gender_rate: number;
   growth_rate: NamedApiResource;
   id: number;

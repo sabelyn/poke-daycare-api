@@ -6,6 +6,7 @@ import type { IPokemonApiRepository } from "../src/contracts";
 import { createDataSource } from "../src/data/dataSource";
 import PokemonEntity from "../src/data/entities/pokemonEntity";
 import TrainerEntity from "../src/data/entities/trainerEntity";
+import { PokemonNotFoundError } from "../src/errors";
 import Pokemon from "../src/models/pokemon";
 import CachingService from "../src/services/cachingService";
 import PokemonService from "../src/services/pokemonService";
@@ -25,9 +26,48 @@ const blobadoo = new Pokemon(
   [{ name: "consume", levelLearned: 1 }],
 );
 
+const makeSpecies = (
+  id: number,
+  name: string,
+  evolvesFromId: number | null = null,
+) =>
+  new Pokemon(
+    id,
+    name,
+    true,
+    true,
+    true,
+    ["monster"],
+    "slow",
+    [{ name: "consume", levelLearned: 1 }],
+    evolvesFromId,
+  );
+
+const blobaby = makeSpecies(10, "blobaby");
+const blobteen = makeSpecies(11, "blobteen", blobaby.id);
+const blobadult = makeSpecies(12, "blobadult", blobteen.id);
+const ditto = new Pokemon(
+  Pokemon.DITTO_ID,
+  "ditto",
+  false,
+  false,
+  true,
+  ["ditto"],
+  "slow",
+  [{ name: "consume", levelLearned: 1 }],
+);
+
+const allSpecies = [blobadoo, blobaby, blobteen, blobadult, ditto];
+
 const fakeApi: IPokemonApiRepository = {
   getExperiencePerLevel: () => Promise.resolve(expPerLevel),
-  getPokemon: () => Promise.resolve(blobadoo),
+  getPokemon: async pokeId => {
+    const species = allSpecies.find(s => s.id === pokeId);
+    if (!species) {
+      throw new PokemonNotFoundError(pokeId);
+    }
+    return species;
+  },
 };
 
 describe("PokemonService", () => {
@@ -170,10 +210,11 @@ describe("PokemonService", () => {
         const { registrationId } = await register(true);
         await register(false);
 
-        const { message } = await service.pickUpPokemon(
+        const { egg, message } = await service.pickUpPokemon(
           username,
           registrationId,
         );
+        expect(egg?.name ?? null).toBe(hasEgg ? "blobadoo" : null);
         expect(message.includes("egg")).toBe(hasEgg);
         await expect(
           service.getTrainersPokemon(username),
@@ -198,6 +239,88 @@ describe("PokemonService", () => {
         expect(message.includes("egg")).toBe(hasEgg);
       },
     );
+
+    describe("eggs", () => {
+      const registerSpecies = (species: Pokemon, isFemale = false) =>
+        service.registerNewPokemon(
+          username,
+          species.id,
+          5,
+          ["consume"],
+          undefined,
+          isFemale,
+        );
+
+      it.each([
+        ["Ditto and Ditto", ditto, false, ditto, false, "ditto"],
+        ["Ditto and a base form", ditto, false, blobaby, false, "blobaby"],
+        ["Ditto and an evolution", ditto, false, blobadult, false, "blobaby"],
+        ["different species", blobadoo, true, blobadult, false, "blobadoo"],
+        ["an evolved mother", blobadult, true, blobadoo, false, "blobaby"],
+        ["a middle evolution", blobteen, true, blobadoo, false, "blobaby"],
+        ["an evolved pair", blobadult, true, blobadult, false, "blobaby"],
+      ])(
+        "Should produce the right egg for %s, whichever is picked up.",
+        async (_, species1, isFemale1, species2, isFemale2, expected) => {
+          vi.spyOn(Math, "random").mockReturnValue(0);
+
+          for (const pickUpFirst of [true, false]) {
+            const first = await registerSpecies(species1, isFemale1);
+            const second = await registerSpecies(species2, isFemale2);
+            const [target, other] = pickUpFirst
+              ? [first, second]
+              : [second, first];
+
+            const { egg } = await service.pickUpPokemon(
+              username,
+              target.registrationId,
+            );
+            expect(egg?.name).toBe(expected);
+            await service.pickUpPokemon(username, other.registrationId);
+          }
+        },
+      );
+
+      it.each([
+        ["two Dittos", 0.499, ditto, ditto, true],
+        ["two Dittos", 0.5, ditto, ditto, false],
+        ["different species", 0.199, ditto, blobadoo, true],
+        ["different species", 0.2, ditto, blobadoo, false],
+      ])(
+        "Should use the odds for %s (roll %s).",
+        async (_, roll, species1, species2, hasEgg) => {
+          vi.spyOn(Math, "random").mockReturnValue(roll);
+          const { registrationId } = await registerSpecies(species1);
+          await registerSpecies(species2);
+
+          const { egg } = await service.pickUpPokemon(username, registrationId);
+          expect(egg !== null).toBe(hasEgg);
+        },
+      );
+
+      it("Should not produce an egg from a single Pokemon.", async () => {
+        vi.spyOn(Math, "random").mockReturnValue(0);
+        const { registrationId } = await registerSpecies(ditto);
+        const { egg } = await service.pickUpPokemon(username, registrationId);
+        expect(egg).toBeNull();
+      });
+
+      it("Should keep the Pokemon registered if the egg lookup fails.", async () => {
+        vi.spyOn(Math, "random").mockReturnValue(0);
+        const { registrationId } = await registerSpecies(blobadult, true);
+        await registerSpecies(blobadult);
+        vi.spyOn(fakeApi, "getPokemon").mockRejectedValue(
+          new Error("PokeAPI is down"),
+        );
+
+        await expect(
+          service.pickUpPokemon(username, registrationId),
+        ).rejects.toThrow("PokeAPI is down");
+        await expect(
+          service.getTrainersPokemon(username),
+        ).resolves.toHaveLength(2);
+      });
+    });
 
     it("Should release a Pokemon only once when requests race.", async () => {
       const { registrationId } = await register(true);

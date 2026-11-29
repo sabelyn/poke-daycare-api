@@ -186,30 +186,46 @@ export default class PokemonService implements IPokemonService {
     );
     const hasLearnedMoves = pokemon.levelUpAndLearnMoves(level);
 
-    let hasAnEgg = false;
     const otherPokemon = allPokemon.find(p => p !== pokemon);
-    if (otherPokemon && pokemon.canBreedWith(otherPokemon)) {
-      const eggChance =
-        pokemon.species.id === otherPokemon.species.id ? 50 : 20;
-
-      // Normally this would be calculated every 256 steps, but Ima make it simpler for now
-      const random = Math.random() * 100;
-      if (random < eggChance) {
-        hasAnEgg = true;
-      }
-    }
+    const egg = otherPokemon
+      ? await this.tryProduceEgg(pokemon, otherPokemon)
+      : null;
 
     const message = this.generatePickupMessage(
       pokemon,
       hasLearnedMoves,
-      hasAnEgg,
+      egg !== null,
     );
 
     const { affected } = await this._pokemonRepository.delete(registrationId);
     if (affected === 0) {
       throw new RegistrationNotFoundError(registrationId);
     }
-    return { pokemon, message };
+    return { pokemon, egg, message };
+  };
+
+  private tryProduceEgg = async (
+    pokemon: DaycarePokemon,
+    otherPokemon: DaycarePokemon,
+  ): Promise<Pokemon | null> => {
+    const parentSpecies = pokemon.getEggParentSpecies(otherPokemon);
+    if (!parentSpecies) {
+      return null;
+    }
+
+    const eggChance = pokemon.species.id === otherPokemon.species.id ? 50 : 20;
+
+    // Normally this would be calculated every 256 steps, but Ima make it simpler for now
+    const random = Math.random() * 100;
+    return random < eggChance ? this.getBaseForm(parentSpecies) : null;
+  };
+
+  private getBaseForm = async (species: Pokemon): Promise<Pokemon> => {
+    let baseForm = species;
+    while (baseForm.evolvesFromId !== null) {
+      baseForm = await this.getPokemon(baseForm.evolvesFromId);
+    }
+    return baseForm;
   };
 
   private generatePickupMessage = (

@@ -75,6 +75,28 @@ describe("PokemonApiRepository", () => {
       },
     );
 
+    it.each([
+      [null, null],
+      ["https://pokeapi.co/api/v2/pokemon-species/1/", 1],
+      ["https://pokeapi.co/api/v2/pokemon-species/251/", 251],
+      ["https://pokeapi.co/api/v2/pokemon-species/252/", null],
+      ["https://pokeapi.co/api/v2/pokemon-species/446/", null],
+    ])("Should map the pre-evolution %s to %s.", async (url, expectedId) => {
+      fakeAxios.get.mockImplementation((path: string) =>
+        Promise.resolve({
+          data: path.includes("species")
+            ? {
+                ...fakes.blobadoo,
+                evolves_from_species: url && { name: "Blobaby", url },
+              }
+            : fakes.blobadooVariety,
+        }),
+      );
+
+      const result = await repo.getPokemon(1);
+      expect(result.evolvesFromId).toBe(expectedId);
+    });
+
     it("Should encode identifiers in request paths.", async () => {
       fakeAxios.get.mockImplementation((path: string) =>
         Promise.resolve({

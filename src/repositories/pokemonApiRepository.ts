@@ -14,6 +14,8 @@ import type {
 export const axiosClientId: ServiceIdentifier<AxiosInstance> =
   Symbol.for("AxiosClientId");
 
+const MAX_POKEMON_ID = 251;
+
 @injectable()
 export default class PokemonApiRepository implements IPokemonApiRepository {
   constructor(
@@ -34,7 +36,7 @@ export default class PokemonApiRepository implements IPokemonApiRepository {
     }
 
     // Accounts for a name being passed in, since we don't know its number until we fetch it.
-    if (species.id > 251) {
+    if (species.id > MAX_POKEMON_ID) {
       throw new PokemonOutOfRangeError(species.id);
     }
 
@@ -64,6 +66,7 @@ export default class PokemonApiRepository implements IPokemonApiRepository {
       eggGroups,
       species.growth_rate.name,
       moves,
+      this.getPreEvolutionId(species),
     );
   };
 
@@ -97,6 +100,12 @@ export default class PokemonApiRepository implements IPokemonApiRepository {
   };
 
   // Helpers
+  private getPreEvolutionId = (species: PokemonSpecies): number | null => {
+    const url = species.evolves_from_species?.url;
+    const match = url?.match(/\/pokemon-species\/(\d+)\/?$/);
+    const id = match ? Number(match[1]) : null;
+    return id !== null && id <= MAX_POKEMON_ID ? id : null;
+  };
 
   // For my sanity, picking my favorite version and sticking with it!
   private filterAndMapMoves = (apiMoves: ApiPokemonMove[]): PokemonMove[] => {
