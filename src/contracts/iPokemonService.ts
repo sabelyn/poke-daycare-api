@@ -14,7 +14,7 @@ export interface IPokemonService {
   getTrainersPokemon(username: string): Promise<DaycarePokemon[]>;
   getTrainersPokemonById(
     username: string,
-    registrationId: number,
+    registrationId: number
   ): Promise<DaycarePokemon | null>;
   registerNewPokemon(
     username: string,
@@ -22,11 +22,11 @@ export interface IPokemonService {
     level: number,
     moves: string[],
     nickname?: string,
-    isFemale?: boolean,
+    isFemale?: boolean
   ): Promise<DaycarePokemon>;
   pickUpPokemon(
     username: string,
-    registrationId: number,
+    registrationId: number
   ): Promise<PokemonPickupInfo>;
 }
 

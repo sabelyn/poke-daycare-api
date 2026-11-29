@@ -18,17 +18,17 @@ const start = (cwd: string, port: number, databasePath?: string) =>
         tsx,
         "--tsconfig",
         path.join(root, "tsconfig.json"),
-        path.join(root, "src/index.ts"),
+        path.join(root, "src/index.ts")
       ],
       {
         cwd,
         env: {
           ...process.env,
           PORT: String(port),
-          DATABASE_PATH: databasePath,
+          DATABASE_PATH: databasePath
         },
-        stdio: "ignore",
-      },
+        stdio: "ignore"
+      }
     );
     child.on("error", reject);
     child.on("exit", resolve);
@@ -71,30 +71,30 @@ describe("Startup", () => {
     it.each([
       ["", "database.sqlite"],
       ["custom.sqlite", "custom.sqlite"],
-      [undefined, "database.sqlite"],
+      [undefined, "database.sqlite"]
     ])(
       "Should have opened the right database (DATABASE_PATH=%s).",
       async (databasePath, expected) => {
         await start(cwd, port, databasePath);
         await expect(readdir(cwd)).resolves.toEqual([expected]);
       },
-      20000,
+      20000
     );
 
     it.each([
       [undefined, "from-file.sqlite"],
-      ["from-shell.sqlite", "from-shell.sqlite"],
+      ["from-shell.sqlite", "from-shell.sqlite"]
     ])(
       "Should read .env without overriding the environment (DATABASE_PATH=%s).",
       async (databasePath, expected) => {
         await writeFile(
           path.join(cwd, ".env"),
-          "DATABASE_PATH=from-file.sqlite",
+          "DATABASE_PATH=from-file.sqlite"
         );
         await start(cwd, port, databasePath);
         await expect(readdir(cwd)).resolves.toEqual([".env", expected]);
       },
-      20000,
+      20000
     );
   });
 });

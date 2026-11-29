@@ -6,7 +6,7 @@ export default class PokemonOutOfRangeError extends StatusCodeError {
     super(
       `Sorry, Pokemon with ID ${pokeId} is not allowed. Only Pokemon 1 through ${MAX_POKEMON_ID} are allowed.`,
       400,
-      "POKEMON_OUT_OF_RANGE",
+      "POKEMON_OUT_OF_RANGE"
     );
   }
 }

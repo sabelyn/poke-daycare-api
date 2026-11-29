@@ -6,7 +6,7 @@ export default class PokemonNotFoundError extends StatusCodeError {
     super(
       `Pokemon with ${identifierType} ${pokeId} could not be found.`,
       404,
-      "POKEMON_NOT_FOUND",
+      "POKEMON_NOT_FOUND"
     );
   }
 }

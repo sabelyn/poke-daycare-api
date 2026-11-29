@@ -11,7 +11,7 @@ export default class PokemonLimit1795824000000 implements MigrationInterface {
         ) >= 2
         BEGIN
           SELECT RAISE(ABORT, 'Trainer already has 2 registered Pokemon');
-        END`,
+        END`
     );
   };
 

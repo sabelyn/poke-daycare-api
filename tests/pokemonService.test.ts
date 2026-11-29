@@ -21,23 +21,23 @@ const blobaby = buildPokemon({ id: 10, name: "blobaby" });
 const blobteen = buildPokemon({
   id: 11,
   name: "blobteen",
-  evolvesFromId: blobaby.id,
+  evolvesFromId: blobaby.id
 });
 const blobadult = buildPokemon({
   id: 12,
   name: "blobadult",
-  evolvesFromId: blobteen.id,
+  evolvesFromId: blobteen.id
 });
 const ditto = buildDitto();
 const nidoranF = buildPokemon({
   id: Pokemon.NIDORAN_F_ID,
   name: "nidoran-f",
-  canBeMale: false,
+  canBeMale: false
 });
 const nidoranM = buildPokemon({
   id: Pokemon.NIDORAN_M_ID,
   name: "nidoran-m",
-  canBeFemale: false,
+  canBeFemale: false
 });
 
 const allSpecies = [
@@ -47,7 +47,7 @@ const allSpecies = [
   blobadult,
   ditto,
   nidoranF,
-  nidoranM,
+  nidoranM
 ];
 
 const fakeApi: IPokemonApiRepository = {
@@ -58,7 +58,7 @@ const fakeApi: IPokemonApiRepository = {
       throw new PokemonNotFoundError(pokeId);
     }
     return species;
-  },
+  }
 };
 
 describe("PokemonService", () => {
@@ -73,7 +73,7 @@ describe("PokemonService", () => {
       level,
       ["consume"],
       undefined,
-      isFemale,
+      isFemale
     );
 
   const addSteps = (steps = 255) =>
@@ -84,13 +84,13 @@ describe("PokemonService", () => {
     const trainers = dataSource.getRepository(TrainerEntity);
     trainerService = new TrainerService(
       trainers,
-      dataSource.getRepository(PokemonEntity),
+      dataSource.getRepository(PokemonEntity)
     );
     service = new PokemonService(
       new CachingService(new Cache()),
       fakeApi,
       dataSource.getRepository(PokemonEntity),
-      trainers,
+      trainers
     );
     await trainerService.registerNewTrainer(username, "Password_1");
   });
@@ -108,20 +108,20 @@ describe("PokemonService", () => {
       const registered = await service.getTrainersPokemon(username);
       expect(registered.map(p => p.registrationId)).toEqual([
         first.registrationId,
-        second.registrationId,
+        second.registrationId
       ]);
     });
 
     it("Should hold the limit of 2 when requests race.", async () => {
       const results = await Promise.allSettled(
-        Array.from({ length: 5 }, () => register(true)),
+        Array.from({ length: 5 }, () => register(true))
       );
 
       const rejected = results.filter(r => r.status === "rejected");
       expect(rejected).toHaveLength(3);
       rejected.forEach(r => expect(r.reason).toMatchObject({ status: 409 }));
       await expect(service.getTrainersPokemon(username)).resolves.toHaveLength(
-        2,
+        2
       );
     });
 
@@ -131,16 +131,14 @@ describe("PokemonService", () => {
       await register(true);
 
       await expect(
-        service.registerNewPokemon("other_trainer", blobadoo.id, 5, [
-          "consume",
-        ]),
+        service.registerNewPokemon("other_trainer", blobadoo.id, 5, ["consume"])
       ).resolves.toMatchObject({ level: 5 });
     });
 
     it("Should leave the trainer's credentials intact.", async () => {
       await register(true);
       await expect(
-        trainerService.authenticateTrainer(username, "Password_1"),
+        trainerService.authenticateTrainer(username, "Password_1")
       ).resolves.toBe(true);
     });
   });
@@ -159,8 +157,8 @@ describe("PokemonService", () => {
       await register(true);
       await Promise.all(
         Array.from({ length: 20 }, () =>
-          trainerService.addStepsToTrainer(username, 10),
-        ),
+          trainerService.addStepsToTrainer(username, 10)
+        )
       );
 
       const [pokemon] = await service.getTrainersPokemon(username);
@@ -171,7 +169,7 @@ describe("PokemonService", () => {
       const { registrationId } = await register(true);
       await Promise.all([
         trainerService.addStepsToTrainer(username, 10),
-        service.pickUpPokemon(username, registrationId),
+        service.pickUpPokemon(username, registrationId)
       ]);
 
       await expect(service.getTrainersPokemon(username)).resolves.toEqual([]);
@@ -185,10 +183,10 @@ describe("PokemonService", () => {
       [10, 2],
       [989, 99],
       [990, 100],
-      [100000, 100],
+      [100000, 100]
     ])("Should turn %d experience into level %d.", async (exp, level) => {
       await expect(service.getLevelForExp(blobadoo.id, exp)).resolves.toBe(
-        level,
+        level
       );
     });
   });
@@ -196,7 +194,7 @@ describe("PokemonService", () => {
   describe("pickUpPokemon", () => {
     it.each([
       [0, true],
-      [0.99, false],
+      [0.99, false]
     ])(
       "Should roll for an egg when two Pokemon can breed (roll %d).",
       async (roll, hasEgg) => {
@@ -207,19 +205,19 @@ describe("PokemonService", () => {
 
         const { egg, message } = await service.pickUpPokemon(
           username,
-          registrationId,
+          registrationId
         );
         expect(egg?.name ?? null).toBe(hasEgg ? "blobadoo" : null);
         expect(message.includes("egg")).toBe(hasEgg);
         await expect(
-          service.getTrainersPokemon(username),
+          service.getTrainersPokemon(username)
         ).resolves.toHaveLength(1);
-      },
+      }
     );
 
     it.each([
       [39 / 256, true],
-      [40 / 256, false],
+      [40 / 256, false]
     ])(
       "Should use the odds for two of the same species (roll %s).",
       async (roll, hasEgg) => {
@@ -230,10 +228,10 @@ describe("PokemonService", () => {
 
         const { message } = await service.pickUpPokemon(
           username,
-          registrationId,
+          registrationId
         );
         expect(message.includes("egg")).toBe(hasEgg);
-      },
+      }
     );
 
     describe("eggs", () => {
@@ -244,7 +242,7 @@ describe("PokemonService", () => {
           5,
           ["consume"],
           undefined,
-          isFemale,
+          isFemale
         );
 
       it.each([
@@ -253,7 +251,7 @@ describe("PokemonService", () => {
         ["different species", blobadoo, true, blobadult, false, "blobadoo"],
         ["an evolved mother", blobadult, true, blobadoo, false, "blobaby"],
         ["a middle evolution", blobteen, true, blobadoo, false, "blobaby"],
-        ["an evolved pair", blobadult, true, blobadult, false, "blobaby"],
+        ["an evolved pair", blobadult, true, blobadult, false, "blobaby"]
       ])(
         "Should produce the right egg for %s, whichever is picked up.",
         async (_, species1, isFemale1, species2, isFemale2, expected) => {
@@ -269,33 +267,33 @@ describe("PokemonService", () => {
 
             const { egg } = await service.pickUpPokemon(
               username,
-              target.registrationId,
+              target.registrationId
             );
             expect(egg?.name).toBe(expected);
             await service.pickUpPokemon(username, other.registrationId);
           }
-        },
+        }
       );
 
       it.each([
         ["a Ditto pairing", 9 / 256, ditto, blobadoo, true],
         ["a Ditto pairing", 10 / 256, ditto, blobadoo, false],
         ["different species", 9 / 256, nidoranF, blobadoo, true],
-        ["different species", 10 / 256, nidoranF, blobadoo, false],
+        ["different species", 10 / 256, nidoranF, blobadoo, false]
       ])(
         "Should use the odds for %s (roll %s).",
         async (_, roll, species1, species2, hasEgg) => {
           vi.spyOn(Math, "random").mockReturnValue(roll);
           const { registrationId } = await registerSpecies(
             species1,
-            species1.canBeFemale,
+            species1.canBeFemale
           );
           await registerSpecies(species2);
           await addSteps();
 
           const { egg } = await service.pickUpPokemon(username, registrationId);
           expect(egg !== null).toBe(hasEgg);
-        },
+        }
       );
 
       it.each([
@@ -306,7 +304,7 @@ describe("PokemonService", () => {
         ["Nidoran M", nidoranM, 127 / 256, "nidoran-f"],
         ["Nidoran M", nidoranM, 128 / 256, "nidoran-m"],
         ["a different father", blobadoo, 127 / 256, "nidoran-f"],
-        ["a different father", blobadoo, 128 / 256, "nidoran-m"],
+        ["a different father", blobadoo, 128 / 256, "nidoran-m"]
       ])(
         "Should produce either Nidoran from Nidoran F and %s.",
         async (_, partner, speciesRoll, expected) => {
@@ -320,14 +318,14 @@ describe("PokemonService", () => {
 
           const { egg } = await service.pickUpPokemon(username, registrationId);
           expect(egg?.name).toBe(expected);
-        },
+        }
       );
 
       it.each([
         ["Ditto", ditto, false, 0, "nidoran-m"],
         ["Ditto", ditto, false, 0.9, "nidoran-m"],
         ["a different mother", blobadoo, true, 0, "blobadoo"],
-        ["a different mother", blobadoo, true, 0.9, "blobadoo"],
+        ["a different mother", blobadoo, true, 0.9, "blobadoo"]
       ])(
         "Should not vary the egg from Nidoran M and %s.",
         async (_, partner, isFemale, speciesRoll, expected) => {
@@ -341,7 +339,7 @@ describe("PokemonService", () => {
 
           const { egg } = await service.pickUpPokemon(username, registrationId);
           expect(egg?.name).toBe(expected);
-        },
+        }
       );
 
       it("Should not produce an egg without any steps.", async () => {
@@ -357,7 +355,7 @@ describe("PokemonService", () => {
         [149, true, false],
         [149, false, false],
         [150, true, true],
-        [150, false, true],
+        [150, false, true]
       ])(
         "Should only count the %d steps taken together (first picked up: %s).",
         async (sharedSteps, pickUpFirst, hasEgg) => {
@@ -370,10 +368,10 @@ describe("PokemonService", () => {
           const target = pickUpFirst ? first : second;
           const { egg } = await service.pickUpPokemon(
             username,
-            target.registrationId,
+            target.registrationId
           );
           expect(egg !== null).toBe(hasEgg);
-        },
+        }
       );
 
       it("Should count steps for level 100 Pokemon.", async () => {
@@ -410,14 +408,14 @@ describe("PokemonService", () => {
         await registerSpecies(blobadult);
         await addSteps();
         vi.spyOn(fakeApi, "getPokemon").mockRejectedValue(
-          new Error("PokeAPI is down"),
+          new Error("PokeAPI is down")
         );
 
         await expect(
-          service.pickUpPokemon(username, registrationId),
+          service.pickUpPokemon(username, registrationId)
         ).rejects.toThrow("PokeAPI is down");
         await expect(
-          service.getTrainersPokemon(username),
+          service.getTrainersPokemon(username)
         ).resolves.toHaveLength(2);
       });
     });
@@ -426,11 +424,11 @@ describe("PokemonService", () => {
       const { registrationId } = await register(true);
       const results = await Promise.allSettled([
         service.pickUpPokemon(username, registrationId),
-        service.pickUpPokemon(username, registrationId),
+        service.pickUpPokemon(username, registrationId)
       ]);
       expect(results.map(r => r.status).sort()).toEqual([
         "fulfilled",
-        "rejected",
+        "rejected"
       ]);
     });
 
@@ -450,11 +448,11 @@ describe("PokemonService", () => {
 
       const { pokemon, message } = await service.pickUpPokemon(
         username,
-        registrationId,
+        registrationId
       );
       expect(pokemon.level).toBe(100);
       expect(message).toBe(
-        "blobadoo looks happy to see you but hasn't grown much.",
+        "blobadoo looks happy to see you but hasn't grown much."
       );
     });
   });

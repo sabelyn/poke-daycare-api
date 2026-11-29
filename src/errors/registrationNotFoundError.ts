@@ -5,7 +5,7 @@ export default class RegistrationNotFoundError extends StatusCodeError {
     super(
       `You don't have a Pokemon with registration ID ${registrationId} checked in with us.`,
       404,
-      "REGISTRATION_NOT_FOUND",
+      "REGISTRATION_NOT_FOUND"
     );
   }
 }

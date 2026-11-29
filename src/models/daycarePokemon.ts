@@ -81,7 +81,7 @@ export default class DaycarePokemon {
 
   private tryLearnMovesAfterLevelUp = (
     prevLevel: number,
-    currentLevel: number,
+    currentLevel: number
   ): boolean => {
     const movesToLearn = this.species.possibleMoves
       .filter(m => m.levelLearned > prevLevel && m.levelLearned <= currentLevel)

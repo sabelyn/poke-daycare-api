@@ -13,7 +13,7 @@ export const errorCodes = [
   "REGISTRATION_NOT_FOUND",
   "UNAUTHORIZED",
   "USERNAME_UNAVAILABLE",
-  "VALIDATION_ERROR",
+  "VALIDATION_ERROR"
 ] as const;
 
 export type ErrorCode = (typeof errorCodes)[number];

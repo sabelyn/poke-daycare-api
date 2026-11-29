@@ -9,7 +9,7 @@ import trainerRouterFactory from "./routers/trainerRouter";
 
 export const createApiRouters = (container: Container) => ({
   "/api/pokemon": pokemonRouterFactory(container),
-  "/api/trainer": trainerRouterFactory(container),
+  "/api/trainer": trainerRouterFactory(container)
 });
 
 const createApp = (container: Container): Express => {

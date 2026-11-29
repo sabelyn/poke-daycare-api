@@ -18,31 +18,31 @@ describe("rollForEgg", () => {
     [0, 149, false],
     [0, 150, true],
     [ALMOST_ONE, 254, false],
-    [ALMOST_ONE, 255, true],
+    [ALMOST_ONE, 255, true]
   ])(
     "Should wait 150 to 255 steps for the first roll (random %d, %d steps).",
     (firstInterval, steps, hasEgg) => {
       mockRandom(firstInterval);
       expect(rollForEgg(steps, 1)).toBe(hasEgg);
-    },
+    }
   );
 
   it.each([
     [0, 150, false],
     [0, 151, true],
     [ALMOST_ONE, 405, false],
-    [ALMOST_ONE, 406, true],
+    [ALMOST_ONE, 406, true]
   ])(
     "Should wait 1 to 256 steps for later rolls (random %d, %d steps).",
     (laterInterval, steps, hasEgg) => {
       mockRandom(0, ALMOST_ONE, laterInterval, 0);
       expect(rollForEgg(steps, 0.5)).toBe(hasEgg);
-    },
+    }
   );
 
   it.each([
     [0.25, false],
-    [0.249, true],
+    [0.249, true]
   ])("Should compare each roll to the chance (roll %d).", (roll, hasEgg) => {
     mockRandom(0, roll, ALMOST_ONE);
     expect(rollForEgg(150, 0.25)).toBe(hasEgg);

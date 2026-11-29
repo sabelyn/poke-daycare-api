@@ -6,7 +6,7 @@ import type { ITrainerService } from "../src/contracts";
 import { trainerServiceId } from "../src/contracts";
 import { UnauthorizedError } from "../src/errors";
 import authMiddlewareFactory, {
-  getUsername,
+  getUsername
 } from "../src/middleware/authenticationMiddleware";
 
 describe("authenticationMiddleware", () => {
@@ -40,7 +40,7 @@ describe("authenticationMiddleware", () => {
     "Bearer abc123",
     basic("no_separator"),
     basic(":password"),
-    basic("username:"),
+    basic("username:")
   ])("Should reject the header %j.", async header => {
     const { next, result } = run(header);
     await expect(result).rejects.toThrow(UnauthorizedError);
@@ -50,7 +50,7 @@ describe("authenticationMiddleware", () => {
 
   it.each([
     ["test_trainer:Password_1", "test_trainer", "Password_1"],
-    ["test_trainer:Pass:word:1", "test_trainer", "Pass:word:1"],
+    ["test_trainer:Pass:word:1", "test_trainer", "Pass:word:1"]
   ])(
     "Should authenticate a trainer with the credentials %j.",
     async (credentials, username, password) => {
@@ -60,7 +60,7 @@ describe("authenticationMiddleware", () => {
       expect(authenticateTrainer).toHaveBeenCalledWith(username, password);
       expect(getUsername(req)).toBe(username);
       expect(next).toHaveBeenCalledExactlyOnceWith();
-    },
+    }
   );
 
   it("Should reject a trainer with invalid credentials.", async () => {

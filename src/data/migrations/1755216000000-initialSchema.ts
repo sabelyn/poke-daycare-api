@@ -6,7 +6,7 @@ export default class InitialSchema1755216000000 implements MigrationInterface {
       `CREATE TABLE IF NOT EXISTS "Trainers" (
         "username" text PRIMARY KEY NOT NULL,
         "password" text NOT NULL
-      )`,
+      )`
     );
     await queryRunner.query(
       `CREATE TABLE IF NOT EXISTS "Pokemon" (
@@ -20,7 +20,7 @@ export default class InitialSchema1755216000000 implements MigrationInterface {
         "trainerUsername" text,
         CONSTRAINT "FK_9d970485e6a8b1900bea753c7e3" FOREIGN KEY ("trainerUsername")
           REFERENCES "Trainers" ("username") ON DELETE NO ACTION ON UPDATE NO ACTION
-      )`,
+      )`
     );
   };
 

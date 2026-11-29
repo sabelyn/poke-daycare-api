@@ -29,7 +29,7 @@ const authMiddlewareFactory = (container: Container) => {
   return async (
     req: Request,
     _res: Response,
-    next: NextFunction,
+    next: NextFunction
   ): Promise<void> => {
     const credentials = parseBasicAuth(req.headers.authorization ?? "");
     if (!credentials) {

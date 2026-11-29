@@ -5,14 +5,14 @@ import {
   pokemonDetailsResponse,
   registeredPokemonResponse,
   registrationResponse,
-  speciesResponse,
+  speciesResponse
 } from "../routers/responses";
 import {
   credentialsBody,
   pokemonRegistrationBody,
   registrationParams,
   speciesParams,
-  stepsParams,
+  stepsParams
 } from "../routers/schemas";
 import { errors } from "./errors";
 import type { z } from "./zod";
@@ -23,21 +23,21 @@ const security = [{ [BASIC_AUTH]: [] }];
 
 const json = (schema: z.ZodType, description: string) => ({
   description,
-  content: { "application/json": { schema } },
+  content: { "application/json": { schema } }
 });
 
 const body = (schema: z.ZodType) => ({
-  body: { required: true, content: { "application/json": { schema } } },
+  body: { required: true, content: { "application/json": { schema } } }
 });
 
 const pokeApiErrors = errors({
   502: ["POKEAPI_ERROR"],
-  504: ["POKEAPI_TIMEOUT"],
+  504: ["POKEAPI_TIMEOUT"]
 });
 
 const bodyErrors = errors({
   413: ["INVALID_REQUEST"],
-  415: ["INVALID_REQUEST"],
+  415: ["INVALID_REQUEST"]
 });
 
 const operations: RouteConfig[] = [
@@ -55,10 +55,10 @@ const operations: RouteConfig[] = [
       ...errors({
         400: ["VALIDATION_ERROR", "POKEMON_OUT_OF_RANGE", "INVALID_REQUEST"],
         404: ["POKEMON_NOT_FOUND"],
-        500: ["INTERNAL_ERROR"],
+        500: ["INTERNAL_ERROR"]
       }),
-      ...pokeApiErrors,
-    },
+      ...pokeApiErrors
+    }
   },
   {
     method: "post",
@@ -74,10 +74,10 @@ const operations: RouteConfig[] = [
       ...errors({
         400: ["VALIDATION_ERROR", "INVALID_JSON"],
         409: ["USERNAME_UNAVAILABLE"],
-        500: ["INTERNAL_ERROR"],
+        500: ["INTERNAL_ERROR"]
       }),
-      ...bodyErrors,
-    },
+      ...bodyErrors
+    }
   },
   {
     method: "post",
@@ -97,16 +97,16 @@ const operations: RouteConfig[] = [
           "INVALID_JSON",
           "INVALID_MOVES",
           "INVALID_GENDER",
-          "POKEMON_OUT_OF_RANGE",
+          "POKEMON_OUT_OF_RANGE"
         ],
         401: ["UNAUTHORIZED"],
         404: ["POKEMON_NOT_FOUND"],
         409: ["DAYCARE_FULL"],
-        500: ["INTERNAL_ERROR"],
+        500: ["INTERNAL_ERROR"]
       }),
       ...bodyErrors,
-      ...pokeApiErrors,
-    },
+      ...pokeApiErrors
+    }
   },
   {
     method: "get",
@@ -118,8 +118,8 @@ const operations: RouteConfig[] = [
     responses: {
       200: json(registeredPokemonResponse, "Your Pokemon"),
       ...errors({ 401: ["UNAUTHORIZED"], 500: ["INTERNAL_ERROR"] }),
-      ...pokeApiErrors,
-    },
+      ...pokeApiErrors
+    }
   },
   {
     method: "post",
@@ -136,9 +136,9 @@ const operations: RouteConfig[] = [
       ...errors({
         400: ["VALIDATION_ERROR", "INVALID_REQUEST"],
         401: ["UNAUTHORIZED"],
-        500: ["INTERNAL_ERROR"],
-      }),
-    },
+        500: ["INTERNAL_ERROR"]
+      })
+    }
   },
   {
     method: "get",
@@ -154,10 +154,10 @@ const operations: RouteConfig[] = [
         400: ["VALIDATION_ERROR", "INVALID_REQUEST"],
         401: ["UNAUTHORIZED"],
         404: ["REGISTRATION_NOT_FOUND"],
-        500: ["INTERNAL_ERROR"],
+        500: ["INTERNAL_ERROR"]
       }),
-      ...pokeApiErrors,
-    },
+      ...pokeApiErrors
+    }
   },
   {
     method: "delete",
@@ -175,11 +175,11 @@ const operations: RouteConfig[] = [
         400: ["VALIDATION_ERROR", "INVALID_REQUEST"],
         401: ["UNAUTHORIZED"],
         404: ["REGISTRATION_NOT_FOUND"],
-        500: ["INTERNAL_ERROR"],
+        500: ["INTERNAL_ERROR"]
       }),
-      ...pokeApiErrors,
-    },
-  },
+      ...pokeApiErrors
+    }
+  }
 ];
 
 export default operations;

@@ -9,7 +9,7 @@ import { errorResponse } from "../src/openapi/errors";
 import operations from "../src/openapi/operations";
 import {
   credentialsBody,
-  pokemonRegistrationBody,
+  pokemonRegistrationBody
 } from "../src/routers/schemas";
 import { createTestApp } from "./helpers/testApp";
 
@@ -20,7 +20,7 @@ const describeOperation = (method: string, path: string) =>
   `${method.toUpperCase()} ${path}`;
 
 const operationNames = operations.map(op =>
-  describeOperation(op.method, op.path),
+  describeOperation(op.method, op.path)
 );
 
 describe("OpenAPI", () => {
@@ -52,9 +52,9 @@ describe("OpenAPI", () => {
           const methods = new Set(route.stack.map(layer => layer.method));
           const fullPath = (prefix + route.path).replace(/:(\w+)/g, "{$1}");
           return [...methods].map(method =>
-            describeOperation(method, fullPath),
+            describeOperation(method, fullPath)
           );
-        }),
+        })
     );
 
     expect(routes).not.toHaveLength(0);
@@ -62,7 +62,7 @@ describe("OpenAPI", () => {
 
     const documented = Object.entries(openApiDocument.paths ?? {}).flatMap(
       ([path, item]) =>
-        Object.keys(item).map(method => describeOperation(method, path)),
+        Object.keys(item).map(method => describeOperation(method, path))
     );
     expect(documented.sort()).toEqual(routes.sort());
   });
@@ -73,7 +73,7 @@ describe("OpenAPI", () => {
       const url = path.replace(/\{\w+\}/g, "1");
       const res = await request(testApp.app)[method as "get"](url);
       expect(res.status === 401).toBe(security !== undefined);
-    },
+    }
   );
 
   it.each(operations)(
@@ -84,7 +84,7 @@ describe("OpenAPI", () => {
       expect(summary).toBeTruthy();
       const knownTags = openApiDocument.tags?.map(tag => tag.name);
       expect(knownTags).toEqual(expect.arrayContaining(tags ?? [""]));
-    },
+    }
   );
 
   it("Should only use error examples that match the error format.", () => {
@@ -98,14 +98,14 @@ describe("OpenAPI", () => {
 
   it.each([
     ["Credentials", credentialsBody],
-    ["PokemonRegistration", pokemonRegistrationBody],
+    ["PokemonRegistration", pokemonRegistrationBody]
   ])("Should give %s valid examples.", (name, schema) => {
     const component = copyDocument().components?.schemas?.[name];
     const example = Object.fromEntries(
       Object.entries(component?.properties ?? {}).map(([key, property]) => [
         key,
-        (property as OpenAPIV3_1.SchemaObject).example,
-      ]),
+        (property as OpenAPIV3_1.SchemaObject).example
+      ])
     );
     expect(schema.safeParse(example)).toMatchObject({ success: true });
   });
@@ -115,9 +115,9 @@ describe("OpenAPI", () => {
       "/api/trainer/pokemon/{registrationId}",
       "get",
       1,
-      Number.MAX_SAFE_INTEGER,
+      Number.MAX_SAFE_INTEGER
     ],
-    ["/api/trainer/steps/{stepCount}", "post", 0, 1_000_000],
+    ["/api/trainer/steps/{stepCount}", "post", 0, 1_000_000]
   ] as const)(
     "Should document the parameter of %s as an integer.",
     (path, method, minimum, maximum) => {
@@ -125,7 +125,7 @@ describe("OpenAPI", () => {
       const [{ schema }] = parameters as OpenAPIV3_1.ParameterObject[];
       expect(schema).toMatchObject({ type: "integer", minimum, maximum });
       expect(schema).not.toHaveProperty("pattern");
-    },
+    }
   );
 
   it.each(["pikachu", "Pikachu", "MR-MIME", "porygon2", "25"])(
@@ -136,10 +136,10 @@ describe("OpenAPI", () => {
       const [{ schema }] = parameters as OpenAPIV3_1.ParameterObject[];
       const options = (schema as OpenAPIV3_1.SchemaObject).anyOf ?? [];
       const patterns = options.map(
-        option => (option as OpenAPIV3_1.SchemaObject).pattern ?? "",
+        option => (option as OpenAPIV3_1.SchemaObject).pattern ?? ""
       );
       expect(patterns.some(p => new RegExp(p).test(species))).toBe(true);
-    },
+    }
   );
 
   it("Should serve the document.", async () => {
@@ -155,7 +155,7 @@ describe("OpenAPI", () => {
       expect(res.status).toBe(200);
       expect(res.type).toBe("text/html");
       expect(res.text).toContain("<title>Pokemon Daycare API</title>");
-    },
+    }
   );
 
   it("Should keep Swagger UI from sending the browser's own credentials.", async () => {

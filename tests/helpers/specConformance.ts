@@ -10,14 +10,14 @@ const findOperation = (method: string, path: string) =>
   operations.find(
     op =>
       op.method === method.toLowerCase() &&
-      new RegExp(`^${op.path.replace(/\{\w+\}/g, "[^/]+")}/?$`).test(path),
+      new RegExp(`^${op.path.replace(/\{\w+\}/g, "[^/]+")}/?$`).test(path)
   );
 
 const findViolation = (
   method: string,
   path: string,
   status: number,
-  body: unknown,
+  body: unknown
 ): string | null => {
   const operation = findOperation(method, path);
   const response = operation?.responses[status];

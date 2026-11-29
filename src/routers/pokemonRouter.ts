@@ -26,10 +26,10 @@ const pokemonRouterFactory = (container: Container) => {
         eggGroups: pokemon.eggGroups,
         possibleMoves: pokemon.possibleMoves.map(m => ({
           name: m.name,
-          learnedAtLevel: m.levelLearned > 0 ? m.levelLearned : null,
-        })),
+          learnedAtLevel: m.levelLearned > 0 ? m.levelLearned : null
+        }))
       });
-    },
+    }
   );
 
   return router;

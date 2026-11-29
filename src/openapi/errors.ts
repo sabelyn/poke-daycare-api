@@ -21,12 +21,12 @@ const messages: Record<ErrorCode, string> = {
     "You don't have a Pokemon with registration ID 1 checked in with us.",
   UNAUTHORIZED: "A valid username and password are required.",
   USERNAME_UNAVAILABLE: "The username ash_ketchum is unavailable. Try another.",
-  VALIDATION_ERROR: "level: Must be a whole number from 1 to 100",
+  VALIDATION_ERROR: "level: Must be a whole number from 1 to 100"
 };
 
 export const errorResponse = z
   .strictObject({
-    error: z.strictObject({ code: z.enum(errorCodes), message: z.string() }),
+    error: z.strictObject({ code: z.enum(errorCodes), message: z.string() })
   })
   .openapi("Error");
 
@@ -39,7 +39,7 @@ const descriptions: Record<number, string> = {
   415: "The request body's encoding isn't supported",
   500: "Something went wrong on the server",
   502: "The PokeAPI is down or returned something unexpected",
-  504: "The PokeAPI took too long to respond",
+  504: "The PokeAPI took too long to respond"
 };
 
 export const errors = (codesByStatus: Record<number, ErrorCode[]>) =>
@@ -54,11 +54,11 @@ export const errors = (codesByStatus: Record<number, ErrorCode[]>) =>
             examples: Object.fromEntries(
               codes.map(code => [
                 code,
-                { value: { error: { code, message: messages[code] } } },
-              ]),
-            ),
-          },
-        },
-      },
-    ]),
+                { value: { error: { code, message: messages[code] } } }
+              ])
+            )
+          }
+        }
+      }
+    ])
   );

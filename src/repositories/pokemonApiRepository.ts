@@ -6,7 +6,7 @@ import { IPokemonApiRepository } from "../contracts/iPokemonApiRepository";
 import {
   PokeApiError,
   PokemonNotFoundError,
-  PokemonOutOfRangeError,
+  PokemonOutOfRangeError
 } from "../errors";
 import Pokemon from "../models/pokemon";
 import PokemonMove from "../models/pokemonMove";
@@ -14,7 +14,7 @@ import type {
   PokemonMove as ApiPokemonMove,
   GrowthRate,
   PokemonSpecies,
-  PokemonVariety,
+  PokemonVariety
 } from "./pokemonApi";
 
 export const axiosClientId: ServiceIdentifier<AxiosInstance> =
@@ -24,7 +24,7 @@ export const axiosClientId: ServiceIdentifier<AxiosInstance> =
 export default class PokemonApiRepository implements IPokemonApiRepository {
   constructor(
     @inject(axiosClientId)
-    private readonly _client: AxiosInstance,
+    private readonly _client: AxiosInstance
   ) {}
 
   public getPokemon = async (pokeId: string | number): Promise<Pokemon> => {
@@ -70,7 +70,7 @@ export default class PokemonApiRepository implements IPokemonApiRepository {
       eggGroups,
       growthRate: species.growth_rate.name,
       possibleMoves: moves,
-      evolvesFromId: this.getPreEvolutionId(species),
+      evolvesFromId: this.getPreEvolutionId(species)
     });
   };
 
@@ -86,7 +86,7 @@ export default class PokemonApiRepository implements IPokemonApiRepository {
     this.getResource("growth-rate", rate);
 
   private getPokemonSpecies = (
-    pokeId: string | number,
+    pokeId: string | number
   ): Promise<PokemonSpecies> => this.getResource("pokemon-species", pokeId);
 
   private getPokemonVariety = (name: string): Promise<PokemonVariety> =>
@@ -94,11 +94,11 @@ export default class PokemonApiRepository implements IPokemonApiRepository {
 
   private getResource = async <T>(
     type: string,
-    id: string | number,
+    id: string | number
   ): Promise<T> => {
     try {
       const res = await this._client.get<T>(
-        `${type}/${encodeURIComponent(id)}`,
+        `${type}/${encodeURIComponent(id)}`
       );
       return res.data;
     } catch (err) {
@@ -119,7 +119,7 @@ export default class PokemonApiRepository implements IPokemonApiRepository {
     const moves: Record<string, PokemonMove> = {};
     for (const m of apiMoves) {
       const crystalDetails = m.version_group_details.filter(
-        v => v.version_group.name === "crystal",
+        v => v.version_group.name === "crystal"
       );
       if (crystalDetails.length === 0) {
         continue;
@@ -128,13 +128,13 @@ export default class PokemonApiRepository implements IPokemonApiRepository {
       // We don't need to know all the different ways a move can be learned,
       // only that it can be and at what level - if any.
       crystalDetails.sort(
-        (v1, v2) => v2.level_learned_at - v1.level_learned_at,
+        (v1, v2) => v2.level_learned_at - v1.level_learned_at
       );
       const version = crystalDetails[0];
 
       moves[m.move.name] = new PokemonMove(
         m.move.name,
-        version.level_learned_at,
+        version.level_learned_at
       );
     }
 

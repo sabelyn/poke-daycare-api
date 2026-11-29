@@ -11,13 +11,13 @@ export default class PokeApiError extends StatusCodeError {
       super(
         "The PokeAPI took too long to respond. Please try again later.",
         504,
-        "POKEAPI_TIMEOUT",
+        "POKEAPI_TIMEOUT"
       );
     } else {
       super(
         "Something went wrong with the PokeAPI. Please try again later.",
         502,
-        "POKEAPI_ERROR",
+        "POKEAPI_ERROR"
       );
     }
     this.cause = cause;

@@ -4,14 +4,14 @@ const registrationId = z
   .int()
   .openapi({
     description: "The Pokemon's unique ID in the daycare",
-    example: 1,
+    example: 1
   });
 
 const pokemonName = z
   .string()
   .openapi({
     description: "The Pokemon's nickname, or its species name if it has none",
-    example: "Sparky",
+    example: "Sparky"
   });
 
 export const messageResponse = z
@@ -28,7 +28,7 @@ export const speciesResponse = z
     canBreed: z
       .boolean()
       .openapi({
-        description: "Whether it could produce an egg with another Pokemon",
+        description: "Whether it could produce an egg with another Pokemon"
       }),
     eggGroups: z.array(z.string()).openapi({ example: ["ground", "fairy"] }),
     possibleMoves: z
@@ -39,16 +39,16 @@ export const speciesResponse = z
             .int()
             .nullable()
             .openapi({
-              description: "Null for moves that aren't learned by leveling up",
-            }),
-        }),
+              description: "Null for moves that aren't learned by leveling up"
+            })
+        })
       )
       .openapi({
         example: [
           { name: "thunder-shock", learnedAtLevel: 1 },
-          { name: "surf", learnedAtLevel: null },
-        ],
-      }),
+          { name: "surf", learnedAtLevel: null }
+        ]
+      })
   })
   .openapi("Species");
 
@@ -57,7 +57,7 @@ export const registrationResponse = z
     registrationId,
     message: z
       .string()
-      .openapi({ example: "Great! We'll take good care of Sparky!" }),
+      .openapi({ example: "Great! We'll take good care of Sparky!" })
   })
   .openapi("Registration");
 
@@ -73,9 +73,9 @@ export const pokemonDetailsResponse = z
       .int()
       .openapi({
         description: "The Pokemon's level, counting the steps logged so far",
-        example: 10,
+        example: 10
       }),
-    levelsGained: z.int().openapi({ example: 5 }),
+    levelsGained: z.int().openapi({ example: 5 })
   })
   .openapi("PokemonDetails");
 
@@ -84,7 +84,7 @@ export const pickupResponse = z
     message: z
       .string()
       .openapi({
-        example: "Sparky looks happy to see you and has grown by 5 levels!",
+        example: "Sparky looks happy to see you and has grown by 5 levels!"
       }),
     pokemon: z.strictObject({
       name: pokemonName,
@@ -94,12 +94,12 @@ export const pickupResponse = z
         .array(z.string())
         .openapi({
           description: "Might include moves learned in the daycare",
-          example: ["thunder-shock", "growl", "thunder-wave"],
-        }),
+          example: ["thunder-shock", "growl", "thunder-wave"]
+        })
     }),
     egg: z
       .strictObject({ species: z.string().openapi({ example: "pichu" }) })
       .nullable()
-      .openapi({ description: "Null if there isn't an egg" }),
+      .openapi({ description: "Null if there isn't an egg" })
   })
   .openapi("Pickup");

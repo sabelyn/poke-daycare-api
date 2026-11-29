@@ -21,9 +21,9 @@ const docsRouterFactory = () => {
       swaggerOptions: {
         requestInterceptor: omitCredentials,
         tryItOutEnabled: true,
-        validatorUrl: null,
-      },
-    }),
+        validatorUrl: null
+      }
+    })
   );
 
   return router;

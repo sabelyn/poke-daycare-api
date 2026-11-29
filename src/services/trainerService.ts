@@ -3,7 +3,7 @@ import { inject, injectable } from "inversify";
 import type {
   IPokemonRepository,
   ITrainerRepository,
-  ITrainerService,
+  ITrainerService
 } from "../contracts";
 import { pokemonRepositoryId, trainerRepositoryId } from "../contracts";
 import { isSqliteError } from "../data/sqliteErrors";
@@ -17,13 +17,13 @@ export default class TrainerService implements ITrainerService {
     @inject(trainerRepositoryId)
     private readonly _trainerRepository: ITrainerRepository,
     @inject(pokemonRepositoryId)
-    private readonly _pokemonRepository: IPokemonRepository,
+    private readonly _pokemonRepository: IPokemonRepository
   ) {}
 
   public authenticateTrainer = async (username: string, password: string) => {
     const trainer = await this._trainerRepository.findOne({
       select: { username: true, password: true },
-      where: { username },
+      where: { username }
     });
 
     if (trainer) {
@@ -38,7 +38,7 @@ export default class TrainerService implements ITrainerService {
     try {
       await this._trainerRepository.insert({
         username,
-        password: hashedPassword,
+        password: hashedPassword
       });
     } catch (err) {
       if (isSqliteError(err, "SQLITE_CONSTRAINT_PRIMARYKEY")) {
@@ -52,7 +52,7 @@ export default class TrainerService implements ITrainerService {
     await this._pokemonRepository.increment(
       { trainer: { username } },
       "exp",
-      steps,
+      steps
     );
   };
 }

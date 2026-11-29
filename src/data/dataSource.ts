@@ -14,7 +14,7 @@ export const createDataSource = (database: string) =>
     entities: [PokemonEntity, TrainerEntity],
     migrations: [InitialSchema1755216000000, PokemonLimit1795824000000],
     migrationsRun: true,
-    subscribers: [],
+    subscribers: []
   });
 
 export const AppDataSource = createDataSource(DATABASE_PATH);

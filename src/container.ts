@@ -9,18 +9,18 @@ import {
   pokemonRepositoryId,
   pokemonServiceId,
   trainerRepositoryId,
-  trainerServiceId,
+  trainerServiceId
 } from "./contracts";
 import PokemonEntity from "./data/entities/pokemonEntity";
 import TrainerEntity from "./data/entities/trainerEntity";
 import PokemonApiRepository, {
-  axiosClientId,
+  axiosClientId
 } from "./repositories/pokemonApiRepository";
 import {
   cacheId,
   CachingService,
   PokemonService,
-  TrainerService,
+  TrainerService
 } from "./services";
 
 const createContainer = (dataSource: DataSource): Container => {
@@ -33,8 +33,8 @@ const createContainer = (dataSource: DataSource): Container => {
         baseURL: "https://pokeapi.co/api/v2",
         timeout: POKEAPI_TIMEOUT_MS,
         responseType: "json",
-        transitional: { silentJSONParsing: false },
-      }),
+        transitional: { silentJSONParsing: false }
+      })
     );
   container
     .bind(cacheId)

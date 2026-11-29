@@ -18,7 +18,7 @@ const getErrorInfo = (error: Error): ErrorInfo => {
       ? {
           status,
           code: "INVALID_JSON",
-          message: "The request body isn't valid JSON.",
+          message: "The request body isn't valid JSON."
         }
       : { status, code: "INVALID_REQUEST", message: error.message };
   }
@@ -26,7 +26,7 @@ const getErrorInfo = (error: Error): ErrorInfo => {
   return {
     status: 500,
     code: "INTERNAL_ERROR",
-    message: "Sorry, something is broken on our end! Woopsy-doodle!",
+    message: "Sorry, something is broken on our end! Woopsy-doodle!"
   };
 };
 
@@ -34,7 +34,7 @@ const errorMiddleware = (
   error: Error,
   _req: Request,
   res: Response,
-  next: NextFunction,
+  next: NextFunction
 ) => {
   if (res.headersSent) {
     return next(error);
@@ -47,7 +47,7 @@ const errorMiddleware = (
   if (error instanceof UnauthorizedError) {
     res.set(
       "WWW-Authenticate",
-      'Basic realm="Pokemon Daycare", charset="UTF-8"',
+      'Basic realm="Pokemon Daycare", charset="UTF-8"'
     );
   }
 

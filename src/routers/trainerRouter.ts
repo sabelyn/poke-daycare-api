@@ -4,7 +4,7 @@ import type { Container } from "inversify";
 import { pokemonServiceId, trainerServiceId } from "../contracts";
 import { RegistrationNotFoundError } from "../errors";
 import authMiddlewareFactory, {
-  getUsername,
+  getUsername
 } from "../middleware/authenticationMiddleware";
 import type { z } from "../openapi/zod";
 import type {
@@ -12,14 +12,14 @@ import type {
   pickupResponse,
   pokemonDetailsResponse,
   registeredPokemonResponse,
-  registrationResponse,
+  registrationResponse
 } from "./responses";
 import {
   credentialsBody,
   pokemonRegistrationBody,
   registrationParams,
   stepsParams,
-  validate,
+  validate
 } from "./schemas";
 
 const trainerRouterFactory = (container: Container) => {
@@ -37,9 +37,9 @@ const trainerRouterFactory = (container: Container) => {
       res
         .status(201)
         .json({
-          message: `Thanks for signing up with the Pokemon Daycare, ${username}!`,
+          message: `Thanks for signing up with the Pokemon Daycare, ${username}!`
         });
-    },
+    }
   );
 
   router.post(
@@ -48,7 +48,7 @@ const trainerRouterFactory = (container: Container) => {
     async (req, res: Response<z.infer<typeof registrationResponse>>) => {
       const { speciesId, level, moves, nickname, isFemale } = validate(
         pokemonRegistrationBody,
-        req.body,
+        req.body
       );
       const pokemon = await pokemonService.registerNewPokemon(
         getUsername(req),
@@ -56,16 +56,16 @@ const trainerRouterFactory = (container: Container) => {
         level,
         moves,
         nickname,
-        isFemale,
+        isFemale
       );
 
       res
         .status(201)
         .json({
           registrationId: pokemon.registrationId,
-          message: `Great! We'll take good care of ${pokemon.name}!`,
+          message: `Great! We'll take good care of ${pokemon.name}!`
         });
-    },
+    }
   );
 
   router.get(
@@ -75,9 +75,9 @@ const trainerRouterFactory = (container: Container) => {
       const pokemon = await pokemonService.getTrainersPokemon(getUsername(req));
 
       res.json(
-        pokemon.map(p => ({ registrationId: p.registrationId, name: p.name })),
+        pokemon.map(p => ({ registrationId: p.registrationId, name: p.name }))
       );
-    },
+    }
   );
 
   router.get(
@@ -87,7 +87,7 @@ const trainerRouterFactory = (container: Container) => {
       const { registrationId } = validate(registrationParams, req.params);
       const pokemon = await pokemonService.getTrainersPokemonById(
         getUsername(req),
-        registrationId,
+        registrationId
       );
       if (!pokemon) {
         throw new RegistrationNotFoundError(registrationId);
@@ -95,15 +95,15 @@ const trainerRouterFactory = (container: Container) => {
 
       const currentLevel = await pokemonService.getLevelForExp(
         pokemon.species.id,
-        pokemon.experience,
+        pokemon.experience
       );
       res.json({
         registrationId,
         name: pokemon.name,
         currentLevel,
-        levelsGained: currentLevel - pokemon.levelAtRegistration,
+        levelsGained: currentLevel - pokemon.levelAtRegistration
       });
-    },
+    }
   );
 
   router.delete(
@@ -113,7 +113,7 @@ const trainerRouterFactory = (container: Container) => {
       const { registrationId } = validate(registrationParams, req.params);
       const { pokemon, egg, message } = await pokemonService.pickUpPokemon(
         getUsername(req),
-        registrationId,
+        registrationId
       );
 
       res.json({
@@ -122,11 +122,11 @@ const trainerRouterFactory = (container: Container) => {
           name: pokemon.name,
           species: pokemon.species.name,
           level: pokemon.level,
-          moves: pokemon.moves,
+          moves: pokemon.moves
         },
-        egg: egg && { species: egg.name },
+        egg: egg && { species: egg.name }
       });
-    },
+    }
   );
 
   router.post(
@@ -137,7 +137,7 @@ const trainerRouterFactory = (container: Container) => {
       await trainerService.addStepsToTrainer(getUsername(req), stepCount);
 
       res.json({ message: "Great job! Your Pokemon are growing!" });
-    },
+    }
   );
 
   return router;

@@ -5,7 +5,7 @@ export default class UsernameUnavailableError extends StatusCodeError {
     super(
       `The username ${username} is unavailable. Try another.`,
       409,
-      "USERNAME_UNAVAILABLE",
+      "USERNAME_UNAVAILABLE"
     );
   }
 }

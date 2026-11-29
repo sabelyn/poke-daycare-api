@@ -14,7 +14,7 @@ export const buildPokemon = (options: Partial<PokemonOptions> = {}) =>
     growthRate: "slow",
     possibleMoves: [{ name: "consume", levelLearned: 1 }],
     evolvesFromId: null,
-    ...options,
+    ...options
   });
 
 export const buildDitto = () =>
@@ -23,11 +23,11 @@ export const buildDitto = () =>
     name: "ditto",
     canBeFemale: false,
     canBeMale: false,
-    eggGroups: ["ditto"],
+    eggGroups: ["ditto"]
   });
 
 export const buildDaycarePokemon = (
-  options: Partial<DaycarePokemonOptions> = {},
+  options: Partial<DaycarePokemonOptions> = {}
 ) =>
   new DaycarePokemon({
     registrationId: 1,
@@ -36,5 +36,5 @@ export const buildDaycarePokemon = (
     levelAtRegistration: 1,
     moves: [],
     isFemale: false,
-    ...options,
+    ...options
   });

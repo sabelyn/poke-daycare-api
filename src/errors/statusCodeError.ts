@@ -4,7 +4,7 @@ export default class StatusCodeError extends Error {
   constructor(
     message: string,
     public readonly status: number,
-    public readonly code: ErrorCode,
+    public readonly code: ErrorCode
   ) {
     super(message);
   }

@@ -3,7 +3,7 @@ import type Cache from "node-cache";
 import type {
   ICachingService,
   MultiKeysFunc,
-  PayloadFunc,
+  PayloadFunc
 } from "../contracts/iCachingService";
 
 export const cacheId: ServiceIdentifier<Cache> = Symbol.for("CacheId");
@@ -12,13 +12,13 @@ export const cacheId: ServiceIdentifier<Cache> = Symbol.for("CacheId");
 export default class CachingService implements ICachingService {
   constructor(
     @inject(cacheId)
-    private readonly _cache: Cache,
+    private readonly _cache: Cache
   ) {}
 
   public cached = async <T>(
     key: string,
     payloadFunc: PayloadFunc<T>,
-    multiKeysFunc?: MultiKeysFunc<T>,
+    multiKeysFunc?: MultiKeysFunc<T>
   ): Promise<T> => {
     const cachedValue = this._cache.get(key) as T | undefined;
     if (cachedValue) {

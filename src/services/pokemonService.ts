@@ -5,20 +5,20 @@ import type {
   IPokemonRepository,
   IPokemonService,
   ITrainerRepository,
-  PokemonPickupInfo,
+  PokemonPickupInfo
 } from "../contracts";
 import {
   cachingServiceId,
   pokemonApiRepositoryId,
   pokemonRepositoryId,
-  trainerRepositoryId,
+  trainerRepositoryId
 } from "../contracts";
 import type PokemonEntity from "../data/entities/pokemonEntity";
 import { isSqliteError } from "../data/sqliteErrors";
 import {
   DaycareFullError,
   RegistrationNotFoundError,
-  StatusCodeError,
+  StatusCodeError
 } from "../errors";
 import DaycarePokemon from "../models/daycarePokemon";
 import { rollForEgg } from "../models/eggRolls";
@@ -29,7 +29,7 @@ const DIFFERENT_SPECIES_EGG_CHANCE = 10 / 256;
 
 const pokemonKeysFunc = (pokemon: Pokemon) => [
   `pokemon_${pokemon.id}`,
-  `pokemon_${pokemon.name}`,
+  `pokemon_${pokemon.name}`
 ];
 
 @injectable()
@@ -42,12 +42,12 @@ export default class PokemonService implements IPokemonService {
     @inject(pokemonRepositoryId)
     private readonly _pokemonRepository: IPokemonRepository,
     @inject(trainerRepositoryId)
-    private readonly _trainerRepository: ITrainerRepository,
+    private readonly _trainerRepository: ITrainerRepository
   ) {}
 
   public getLevelForExp = async (
     pokeId: number,
-    currentExp: number,
+    currentExp: number
   ): Promise<number> => {
     const pokemon = await this.getPokemon(pokeId);
     const exp = await this.getExperienceFromCache(pokemon.growthRate);
@@ -60,10 +60,10 @@ export default class PokemonService implements IPokemonService {
     this.getPokemonFromCache(pokeId);
 
   public getTrainersPokemon = async (
-    username: string,
+    username: string
   ): Promise<DaycarePokemon[]> => {
     const entities = await this._pokemonRepository.findBy({
-      trainer: { username },
+      trainer: { username }
     });
     if (entities.length === 0) {
       return [];
@@ -80,11 +80,11 @@ export default class PokemonService implements IPokemonService {
 
   public getTrainersPokemonById = async (
     username: string,
-    registrationId: number,
+    registrationId: number
   ): Promise<DaycarePokemon | null> => {
     const entity = await this._pokemonRepository.findOneBy({
       registrationId,
-      trainer: { username },
+      trainer: { username }
     });
 
     return entity ? this.mapDaycarePokemonFromEntity(entity) : null;
@@ -96,7 +96,7 @@ export default class PokemonService implements IPokemonService {
     level: number,
     moves: string[],
     nickname?: string,
-    isFemale?: boolean,
+    isFemale?: boolean
   ): Promise<DaycarePokemon> => {
     const species = await this.getPokemonFromCache(pokeId);
 
@@ -107,7 +107,7 @@ export default class PokemonService implements IPokemonService {
       throw new StatusCodeError(
         `${species.name} cannot learn the following move(s): ${invalidMoves.join(", ")}.`,
         400,
-        "INVALID_MOVES",
+        "INVALID_MOVES"
       );
     }
 
@@ -116,13 +116,13 @@ export default class PokemonService implements IPokemonService {
       throw new StatusCodeError(
         `${species.name} cannot be female.`,
         400,
-        "INVALID_GENDER",
+        "INVALID_GENDER"
       );
     } else if (!isFemale && !species.canBeMale && !species.isGenderless) {
       throw new StatusCodeError(
         `${species.name} can only be female.`,
         400,
-        "INVALID_GENDER",
+        "INVALID_GENDER"
       );
     }
 
@@ -135,7 +135,7 @@ export default class PokemonService implements IPokemonService {
       levelAtRegistration: level,
       isFemale: isFemale ?? false,
       moves,
-      trainer,
+      trainer
     });
     try {
       await this._pokemonRepository.insert(newPokemon);
@@ -151,7 +151,7 @@ export default class PokemonService implements IPokemonService {
 
   public pickUpPokemon = async (
     username: string,
-    registrationId: number,
+    registrationId: number
   ): Promise<PokemonPickupInfo> => {
     const allPokemon = await this.getTrainersPokemon(username);
 
@@ -162,7 +162,7 @@ export default class PokemonService implements IPokemonService {
 
     const level = await this.getLevelForExp(
       pokemon.species.id,
-      pokemon.experience,
+      pokemon.experience
     );
     const hasLearnedMoves = pokemon.levelUpAndLearnMoves(level);
 
@@ -174,7 +174,7 @@ export default class PokemonService implements IPokemonService {
     const message = this.generatePickupMessage(
       pokemon,
       hasLearnedMoves,
-      egg !== null,
+      egg !== null
     );
 
     const { affected } = await this._pokemonRepository.delete(registrationId);
@@ -186,7 +186,7 @@ export default class PokemonService implements IPokemonService {
 
   private tryProduceEgg = async (
     pokemon: DaycarePokemon,
-    otherPokemon: DaycarePokemon,
+    otherPokemon: DaycarePokemon
   ): Promise<Pokemon | null> => {
     const parentSpecies = pokemon.getEggParentSpecies(otherPokemon);
     if (!parentSpecies) {
@@ -199,7 +199,7 @@ export default class PokemonService implements IPokemonService {
         : DIFFERENT_SPECIES_EGG_CHANCE;
     const stepsTogether = Math.min(
       await this.getStepsTaken(pokemon),
-      await this.getStepsTaken(otherPokemon),
+      await this.getStepsTaken(otherPokemon)
     );
 
     return rollForEgg(stepsTogether, eggChance)
@@ -210,7 +210,7 @@ export default class PokemonService implements IPokemonService {
   private getStepsTaken = async (pokemon: DaycarePokemon): Promise<number> => {
     const startingExp = await this.getBaseExpForLevel(
       pokemon.species.id,
-      pokemon.levelAtRegistration,
+      pokemon.levelAtRegistration
     );
     return pokemon.experience - startingExp;
   };
@@ -232,7 +232,7 @@ export default class PokemonService implements IPokemonService {
 
   private getBaseExpForLevel = async (
     pokeId: number,
-    level: number,
+    level: number
   ): Promise<number> => {
     const pokemon = await this.getPokemon(pokeId);
     const exp = await this.getExperienceFromCache(pokemon.growthRate);
@@ -242,7 +242,7 @@ export default class PokemonService implements IPokemonService {
   private generatePickupMessage = (
     pokemon: DaycarePokemon,
     hasLearnedMoves: boolean,
-    hasAnEgg: boolean,
+    hasAnEgg: boolean
   ): string => {
     const levelsGained = pokemon.level - pokemon.levelAtRegistration;
     let message = `${pokemon.name} looks happy to see you `;
@@ -280,7 +280,7 @@ export default class PokemonService implements IPokemonService {
   };
 
   private mapDaycarePokemonFromEntity = async (
-    entity: PokemonEntity,
+    entity: PokemonEntity
   ): Promise<DaycarePokemon> => {
     const species = await this.getPokemonFromCache(entity.pokemonId);
     return new DaycarePokemon({
@@ -290,7 +290,7 @@ export default class PokemonService implements IPokemonService {
       levelAtRegistration: entity.levelAtRegistration,
       moves: entity.moves,
       nickname: entity.nickname,
-      isFemale: entity.isFemale,
+      isFemale: entity.isFemale
     });
   };
 }

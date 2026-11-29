@@ -6,7 +6,7 @@ export default class DaycareFullError extends StatusCodeError {
     super(
       `Only up to ${MAX_REGISTERED_POKEMON} Pokemon can be registered at a time.`,
       409,
-      "DAYCARE_FULL",
+      "DAYCARE_FULL"
     );
   }
 }

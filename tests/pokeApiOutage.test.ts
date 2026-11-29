@@ -58,7 +58,7 @@ describe("PokeAPI outages", () => {
       expect(res.body.error.code).toBe("POKEAPI_ERROR");
       expect(res.text).not.toContain("secret details");
       expect(console.error).toHaveBeenCalledOnce();
-    },
+    }
   );
 
   it("Should return 502 when the PokeAPI can't be reached.", async () => {

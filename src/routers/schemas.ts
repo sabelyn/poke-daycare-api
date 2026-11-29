@@ -2,7 +2,7 @@ import {
   MAX_LEVEL,
   MAX_MOVES,
   MAX_POKEMON_ID,
-  MAX_STEPS_PER_REQUEST,
+  MAX_STEPS_PER_REQUEST
 } from "../constants";
 import { ValidationError } from "../errors";
 import { z } from "../openapi/zod";
@@ -21,7 +21,7 @@ const wholeNumberParam = (min: number, max: number) => {
       type: "integer",
       pattern: undefined,
       minimum: min,
-      maximum: max,
+      maximum: max
     });
 };
 
@@ -49,22 +49,22 @@ export const speciesParams = z.object({
     .union([speciesNumberString, speciesName], { error: speciesError })
     .openapi({
       description: "A Pokemon's name or its National Dex number",
-      example: "pikachu",
-    }),
+      example: "pikachu"
+    })
 });
 
 export const registrationParams = z.object({
   registrationId: wholeNumberParam(1, Number.MAX_SAFE_INTEGER).openapi({
     description: "The ID returned when the Pokemon was registered",
-    example: 1,
-  }),
+    example: 1
+  })
 });
 
 export const stepsParams = z.object({
   stepCount: wholeNumberParam(0, MAX_STEPS_PER_REQUEST).openapi({
     description: "How many steps the trainer has taken",
-    example: 1000,
-  }),
+    example: 1000
+  })
 });
 
 const usernameRule =
@@ -84,8 +84,8 @@ export const credentialsBody = z
       .openapi({
         description: passwordRule,
         format: "password",
-        example: "Pikachu_25!",
-      }),
+        example: "Pikachu_25!"
+      })
   })
   .openapi("Credentials");
 
@@ -96,11 +96,11 @@ export const pokemonRegistrationBody = z
   .object({
     speciesId: z
       .union([speciesNumber, speciesNumberString, speciesName], {
-        error: speciesError,
+        error: speciesError
       })
       .openapi({
         description: "A Pokemon's name or its National Dex number",
-        example: "pikachu",
+        example: "pikachu"
       }),
     level: z
       .int({ error: levelError })
@@ -112,13 +112,13 @@ export const pokemonRegistrationBody = z
       .min(1, { error: movesError })
       .max(MAX_MOVES, { error: movesError })
       .refine(moves => new Set(moves).size === moves.length, {
-        error: "Must all be different",
+        error: "Must all be different"
       })
       .openapi({
         description:
           "The moves the Pokemon knows, all of which must be among its species' possible moves",
         uniqueItems: true,
-        example: ["thunder-shock", "growl"],
+        example: ["thunder-shock", "growl"]
       }),
     nickname: z
       .string()
@@ -132,14 +132,14 @@ export const pokemonRegistrationBody = z
       .openapi({
         description:
           "Must be true for Pokemon that can only be female, and can't be true for Pokemon that can't be. Defaults to false.",
-        example: true,
-      }),
+        example: true
+      })
   })
   .openapi("PokemonRegistration");
 
 export const validate = <T extends z.ZodType>(
   schema: T,
-  data: unknown,
+  data: unknown
 ): z.output<T> => {
   const result = schema.safeParse(data);
   if (!result.success) {

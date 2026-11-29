@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   PokeApiError,
   PokemonNotFoundError,
-  PokemonOutOfRangeError,
+  PokemonOutOfRangeError
 } from "../src/errors";
 import PokemonApiRepository from "../src/repositories/pokemonApiRepository";
 import * as fakes from "./testData/testPokemonApiData";
@@ -42,7 +42,7 @@ describe("PokemonApiRepository", () => {
     it.each([
       [fakes.femaleOnlyBlobadoo, true, false],
       [fakes.maleOnlyBlobadoo, false, true],
-      [fakes.genderlessBlobadoo, false, false],
+      [fakes.genderlessBlobadoo, false, false]
     ])(
       "Should set gender properties according to species.",
       async (blobadoo, canBeFemale, canBeMale) => {
@@ -56,13 +56,13 @@ describe("PokemonApiRepository", () => {
         const result = await repo.getPokemon(1);
         expect(result.canBeFemale).toBe(canBeFemale);
         expect(result.canBeMale).toBe(canBeMale);
-      },
+      }
     );
     it.each([
       fakes.babyBlobadoo,
       fakes.legendaryBlobadoo,
       fakes.mythicalBlobadoo,
-      fakes.noEggsBlobadoo,
+      fakes.noEggsBlobadoo
     ])(
       "Should set baby, legendary, mythical, and 'no-egg' Pokemon as unable to breed.",
       async blobadoo => {
@@ -75,7 +75,7 @@ describe("PokemonApiRepository", () => {
 
         const result = await repo.getPokemon(1);
         expect(result.canBreed).toBe(false);
-      },
+      }
     );
 
     it.each([
@@ -83,17 +83,17 @@ describe("PokemonApiRepository", () => {
       ["https://pokeapi.co/api/v2/pokemon-species/1/", 1],
       ["https://pokeapi.co/api/v2/pokemon-species/251/", 251],
       ["https://pokeapi.co/api/v2/pokemon-species/252/", null],
-      ["https://pokeapi.co/api/v2/pokemon-species/446/", null],
+      ["https://pokeapi.co/api/v2/pokemon-species/446/", null]
     ])("Should map the pre-evolution %s to %s.", async (url, expectedId) => {
       fakeAxios.get.mockImplementation((path: string) =>
         Promise.resolve({
           data: path.includes("species")
             ? {
                 ...fakes.blobadoo,
-                evolves_from_species: url && { name: "Blobaby", url },
+                evolves_from_species: url && { name: "Blobaby", url }
               }
-            : fakes.blobadooVariety,
-        }),
+            : fakes.blobadooVariety
+        })
       );
 
       const result = await repo.getPokemon(1);
@@ -105,24 +105,24 @@ describe("PokemonApiRepository", () => {
         Promise.resolve({
           data: path.includes("species")
             ? fakes.blobadoo
-            : fakes.blobadooVariety,
-        }),
+            : fakes.blobadooVariety
+        })
       );
 
       await repo.getPokemon("25/../26?x=1");
       expect(fakeAxios.get).toHaveBeenCalledWith(
-        "pokemon-species/25%2F..%2F26%3Fx%3D1",
+        "pokemon-species/25%2F..%2F26%3Fx%3D1"
       );
     });
 
     it("Should sort the experience for each level.", async () => {
       fakeAxios.get.mockResolvedValue({
         data: {
-          levels: [{ experience: 100 }, { experience: 0 }, { experience: 8 }],
-        },
+          levels: [{ experience: 100 }, { experience: 0 }, { experience: 8 }]
+        }
       });
       await expect(repo.getExperiencePerLevel("slow")).resolves.toEqual([
-        0, 8, 100,
+        0, 8, 100
       ]);
       expect(fakeAxios.get).toHaveBeenCalledWith("growth-rate/slow");
     });
@@ -135,16 +135,16 @@ describe("PokemonApiRepository", () => {
       });
 
       return expect(() => repo.getPokemon(123)).rejects.toThrow(
-        new PokemonNotFoundError(123),
+        new PokemonNotFoundError(123)
       );
     });
     it("Should throw PokemonOutOfRangeError when returned Pokemon ID is greater than 251.", async () => {
       fakeAxios.get.mockImplementation(() =>
-        Promise.resolve({ data: { id: 413, name: "wormadam" } }),
+        Promise.resolve({ data: { id: 413, name: "wormadam" } })
       );
 
       return expect(() => repo.getPokemon("wormadam")).rejects.toThrow(
-        new PokemonOutOfRangeError(413),
+        new PokemonOutOfRangeError(413)
       );
     });
     it("Should pass other errors through.", async () => {
@@ -160,9 +160,9 @@ describe("PokemonApiRepository", () => {
               id: 25,
               name: "Pikachu",
               varieties: [
-                { is_default: true, pokemon: { name: "Fake-Pikachu" } },
-              ],
-            },
+                { is_default: true, pokemon: { name: "Fake-Pikachu" } }
+              ]
+            }
           });
         } else {
           const response = { status: 404 } as AxiosResponse;

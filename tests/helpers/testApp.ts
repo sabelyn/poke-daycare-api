@@ -13,15 +13,15 @@ const blobadoo = buildPokemon({
   possibleMoves: [
     { name: "consume", levelLearned: 1 },
     { name: "engulf", levelLearned: 7 },
-    { name: "surf", levelLearned: 0 },
-  ],
+    { name: "surf", levelLearned: 0 }
+  ]
 });
 const mrBlob = buildPokemon({ id: 2, name: "mr-blob2" });
 const maleBlob = buildPokemon({ id: 3, name: "male-blob", canBeFemale: false });
 const femaleBlob = buildPokemon({
   id: 4,
   name: "female-blob",
-  canBeMale: false,
+  canBeMale: false
 });
 
 const expPerLevel = Array.from({ length: 100 }, (_, i) => i * 10);
@@ -30,13 +30,13 @@ const fakePokemonApi: IPokemonApiRepository = {
   getExperiencePerLevel: async () => expPerLevel,
   getPokemon: async pokeId => {
     const match = [blobadoo, mrBlob, maleBlob, femaleBlob].find(
-      p => p.id === pokeId || p.name === pokeId,
+      p => p.id === pokeId || p.name === pokeId
     );
     if (!match) {
       throw new PokemonNotFoundError(pokeId);
     }
     return match;
-  },
+  }
 };
 
 export const createTestApp = async () => {
@@ -53,6 +53,6 @@ export const createTestApp = async () => {
     container,
     dataSource,
     pokemonApi: fakePokemonApi,
-    specViolations,
+    specViolations
   };
 };

@@ -8,7 +8,7 @@ export interface ICachingService {
   cached<T>(
     key: string,
     payloadFunc: PayloadFunc<T>,
-    multiKeysFunc?: MultiKeysFunc<T>,
+    multiKeysFunc?: MultiKeysFunc<T>
   ): Promise<T>;
 }
 
