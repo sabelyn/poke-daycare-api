@@ -22,30 +22,32 @@ import {
   TrainerService,
 } from "./services";
 
-const container = new Container();
+const createContainer = (dataSource: DataSource): Container => {
+  const container = new Container();
 
-container
-  .bind(axiosClientId)
-  .toConstantValue(axios.create({ baseURL: "https://pokeapi.co/api/v2" }));
-container
-  .bind(cacheId)
-  .toConstantValue(new Cache({ checkperiod: 0, useClones: false }));
+  container
+    .bind(axiosClientId)
+    .toConstantValue(axios.create({ baseURL: "https://pokeapi.co/api/v2" }));
+  container
+    .bind(cacheId)
+    .toConstantValue(new Cache({ checkperiod: 0, useClones: false }));
 
-container.bind(cachingServiceId).to(CachingService).inSingletonScope();
-container
-  .bind(pokemonApiRepositoryId)
-  .to(PokemonApiRepository)
-  .inSingletonScope();
-container.bind(pokemonServiceId).to(PokemonService).inSingletonScope();
-container.bind(trainerServiceId).to(TrainerService).inSingletonScope();
-
-export const bindDbRepositories = (dataSource: DataSource) => {
   container
     .bind(pokemonRepositoryId)
     .toConstantValue(dataSource.getRepository(PokemonEntity));
   container
     .bind(trainerRepositoryId)
     .toConstantValue(dataSource.getRepository(TrainerEntity));
+
+  container.bind(cachingServiceId).to(CachingService).inSingletonScope();
+  container
+    .bind(pokemonApiRepositoryId)
+    .to(PokemonApiRepository)
+    .inSingletonScope();
+  container.bind(pokemonServiceId).to(PokemonService).inSingletonScope();
+  container.bind(trainerServiceId).to(TrainerService).inSingletonScope();
+
+  return container;
 };
 
-export default container;
+export default createContainer;
